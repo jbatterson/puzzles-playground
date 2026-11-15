@@ -95,6 +95,12 @@ async function boot() {
     return
   }
 
+  if (new URLSearchParams(window.location.search).has('storage')) {
+    const { default: StorageReport } = await import('./shared/StorageReport.jsx')
+    ReactDOM.createRoot(rootEl).render(<StorageReport />)
+    return
+  }
+
   let Home
   try {
     ;({ default: Home } = await import('./home.jsx'))

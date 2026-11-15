@@ -28,6 +28,7 @@ import { BONUS_SLOT, isBonusUnlocked } from '@shared-contracts/bonusPuzzle.js'
 import useInstructionsGate from '../../src/shared/useInstructionsGate.js'
 import { MODAL_INTENTS } from '@shared-contracts/modalIntents.js'
 import { GAME_KEYS, getGameChrome } from '@shared-contracts/gameChrome.js'
+import { safeSetItem } from '@shared-contracts/safeStorage.js'
 import {
   PUZZLE_SUITE_CORRECT_GREEN,
   PUZZLE_SUITE_INK,
@@ -162,7 +163,7 @@ function getStoredPushCount(dateKey, idx) {
 
 function savePushCount(dateKey, idx, pushes) {
   try {
-    localStorage.setItem(
+    safeSetItem(
       `tumblebug:${dateKey}:${idx}:moves`,
       String(Math.min(pushes, MAX_PUSH_DISPLAY))
     )
@@ -182,13 +183,13 @@ function markComplete(dateKey, idx, pushesThisRun, puzzleMinPushes) {
     const existing = localStorage.getItem(key)
     const storedPushes = getStoredPushCount(dateKey, idx)
     if (existing !== '1' && existing !== '2') {
-      localStorage.setItem(key, starWorthy ? '2' : '1')
+      safeSetItem(key, starWorthy ? '2' : '1')
       savePushCount(dateKey, idx, pushesThisRun)
     } else if (storedPushes != null && pushesThisRun < storedPushes) {
-      localStorage.setItem(key, starWorthy ? '2' : '1')
+      safeSetItem(key, starWorthy ? '2' : '1')
       savePushCount(dateKey, idx, pushesThisRun)
     } else if (existing === '1' && hitMin) {
-      localStorage.setItem(key, '2')
+      safeSetItem(key, '2')
     }
   } catch {
     // ignore quota / private mode — avoid crashing the game page
@@ -236,7 +237,7 @@ function saveGameState(dateKey, puzzleIndex, data, play, history, pushes, solved
       pushes,
       solved: !!solved,
     }
-    localStorage.setItem(storageKeyGameState(dateKey, puzzleIndex), JSON.stringify(payload))
+    safeSetItem(storageKeyGameState(dateKey, puzzleIndex), JSON.stringify(payload))
   } catch {
     // ignore
   }

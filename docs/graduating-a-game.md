@@ -14,6 +14,8 @@ Puzzle ledgers in this repo are the source of truth for **Tumblebug**, **Scuttle
 
 Soft launch: wire the route first and leave the hub card off, the way live already does for Roly Poly.
 
+Browser storage: bring `shared-contracts/safeStorage.js` with the games and route their completion, moves, and resume-board writes through `safeSetItem`. Each browser caps storage per site; plain `localStorage.setItem` inside `try/catch` fails silently once it fills, so stars, completions, and resume boards stop saving with no error. Renames go through `migrateLegacyGameSlug.js`, which moves keys and drops old resume boards rather than copying them. The hub's `?storage` page shows what a browser has saved.
+
 Result-screen bug puns for Tumblebug (`You Dung Good!` and the rest) are intentional for now. They live only in `shared-contracts/suiteCompletionHeadlines.js`.
 
 ## Tumblebug

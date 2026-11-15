@@ -18,11 +18,12 @@ describe('weekdayIndexSun0', () => {
 })
 
 describe('getSuiteCompletionHeadline', () => {
-  it('rotates dung beetle by weekday', () => {
-    const list = SUITE_COMPLETION_HEADLINES[GAME_KEYS.DUNGBEETLE]
-    expect(getSuiteCompletionHeadline(GAME_KEYS.DUNGBEETLE, '2026-09-27')).toBe(list[0])
-    expect(getSuiteCompletionHeadline(GAME_KEYS.DUNGBEETLE, '2026-09-28')).toBe(list[1])
-    expect(getSuiteCompletionHeadline(GAME_KEYS.DUNGBEETLE, '2026-10-03')).toBe(list[6])
+  it('rotates tumblebug by weekday', () => {
+    const list = SUITE_COMPLETION_HEADLINES[GAME_KEYS.TUMBLEBUG]
+    expect(list[0]).toBe('You Dung Good!')
+    expect(getSuiteCompletionHeadline(GAME_KEYS.TUMBLEBUG, '2026-09-27')).toBe(list[0])
+    expect(getSuiteCompletionHeadline(GAME_KEYS.TUMBLEBUG, '2026-09-28')).toBe(list[1])
+    expect(getSuiteCompletionHeadline(GAME_KEYS.TUMBLEBUG, '2026-10-03')).toBe(list[6])
   })
 
   it('rotates roly poly by weekday', () => {

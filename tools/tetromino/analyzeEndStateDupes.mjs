@@ -1,12 +1,12 @@
 /**
- * Flag Dung Beetle puzzles whose solved end states match under rotation/reflection.
+ * Flag Tumblebug puzzles whose solved end states match under rotation/reflection.
  *
  * Replay each official solution, then fingerprint (size + hole + typed pieces)
  * under the 8 dihedral orientations. Same canonical key ⇒ potentially similar.
  * Beetle / start ball are ignored. Ball ends on the hole, so it is omitted.
  *
  *   node tools/tetromino/analyzeEndStateDupes.mjs
- *   node tools/tetromino/analyzeEndStateDupes.mjs --out=tools/reports/dung-end-dupes.csv
+ *   node tools/tetromino/analyzeEndStateDupes.mjs --out=tools/reports/tumblebug-end-dupes.csv
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -27,18 +27,18 @@ const args = new Map(
 
 const outPath = path.resolve(
   repoRoot,
-  args.get('out') || 'tools/reports/dung-end-dupes.csv'
+  args.get('out') || 'tools/reports/tumblebug-end-dupes.csv'
 )
 
 const TIERS = ['tutorial', 'easy', 'medium', 'hard']
 
 const engine = await import(
-  pathToFileURL(path.join(repoRoot, 'puzzlegames/dungbeetle/engine.js')).href
+  pathToFileURL(path.join(repoRoot, 'puzzlegames/tumblebug/engine.js')).href
 )
 const { normalizePuzzleInput, initPlayState, tryMove, checkWon } = engine
 
 const data = (
-  await import(pathToFileURL(path.join(repoRoot, 'puzzlegames/dungbeetle/puzzles.js')).href)
+  await import(pathToFileURL(path.join(repoRoot, 'puzzlegames/tumblebug/puzzles.js')).href)
 ).default
 
 /** (r,c) under orientation k = 0..3 rotation then optional reflect. */

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react'
 import rawPuzzleData from './puzzles.js'
+import './tumblebug.css'
 import {
   DEFAULT_SIZE,
   clone,
@@ -50,8 +51,8 @@ import {
 import { hasShareableHubProgress } from '@shared-contracts/hubSharePlaintext.js'
 import GameShareNavButton from '../../src/shared/GameShareNavButton.jsx'
 import YesterdaySolutionNavButton from '../../src/shared/YesterdaySolutionNavButton.jsx'
-import DungBeetleIcon from '../../src/shared/icons/DungBeetleIcon.jsx'
-import { SVG_DUNG_BEETLE } from '../../src/shared/icons/dungBeetleSvg.js'
+import TumblebugIcon from '../../src/shared/icons/TumblebugIcon.jsx'
+import { SVG_TUMBLEBUG } from '../../src/shared/icons/tumblebugSvg.js'
 import { buildTierRoster, formatCurateClipboard } from '../../src/shared/curateRoster.js'
 import { useCurateModeFromRoster } from '../../src/shared/useCurateMode.js'
 import { CurateCopyToast, CurateLevelNav } from '../../src/shared/CurateModeChrome.jsx'
@@ -65,38 +66,38 @@ import {
   toPracticeStorageDateKey,
 } from '@shared-contracts/yesterdayPractice.js'
 
-const DUNGBEETLE_MAX_CELL_PX = 80
-const DUNGBEETLE_SUITE_MODAL_MS = 500
+const TUMBLEBUG_MAX_CELL_PX = 80
+const TUMBLEBUG_SUITE_MODAL_MS = 500
 const MAX_PUSH_DISPLAY = 99
 /** Match `.player-layer` CSS transition so each walk step eases into the next. */
 const WALK_STEP_MS = 90
-const DUNGBEETLE_TUTORIAL_HINT_MOVE_KEYBOARD =
+const TUMBLEBUG_TUTORIAL_HINT_MOVE_KEYBOARD =
   'Use the arrow keys to move the beetle. Roll the ball to the hole. You can push blocks out of the way.'
-const DUNGBEETLE_TUTORIAL_HINT_MOVE_TOUCH =
+const TUMBLEBUG_TUTORIAL_HINT_MOVE_TOUCH =
   'Swipe to move the beetle. Roll the ball to the hole. You can push blocks out of the way.'
-const DUNGBEETLE_TUTORIAL_HINT_WALK_KEYBOARD =
+const TUMBLEBUG_TUTORIAL_HINT_WALK_KEYBOARD =
   'Use WASD if you prefer. Clicking on any square you can reach walks you there automatically.'
-const DUNGBEETLE_TUTORIAL_HINT_WALK_TOUCH =
+const TUMBLEBUG_TUTORIAL_HINT_WALK_TOUCH =
   'Clicking any square you can reach walks you there automatically.'
-const DUNGBEETLE_TUTORIAL_HINT_STUCK =
+const TUMBLEBUG_TUTORIAL_HINT_STUCK =
   'Careful! The wrong push can leave you stuck.'
-const DUNGBEETLE_TUTORIAL_HINT_STUCK_KEYBOARD =
-  `${DUNGBEETLE_TUTORIAL_HINT_STUCK} Use Z to undo.`
-const DUNGBEETLE_TUTORIAL_HINT_CHAIN =
+const TUMBLEBUG_TUTORIAL_HINT_STUCK_KEYBOARD =
+  `${TUMBLEBUG_TUTORIAL_HINT_STUCK} Use Z to undo.`
+const TUMBLEBUG_TUTORIAL_HINT_CHAIN =
   'Moving one block can let you move another.'
-const DUNGBEETLE_TUTORIAL_HINT_ORDER =
+const TUMBLEBUG_TUTORIAL_HINT_ORDER =
   'Sometimes the key is knowing which block to move first.'
-const DUNGBEETLE_TUTORIAL_HINT_DETOUR =
+const TUMBLEBUG_TUTORIAL_HINT_DETOUR =
   "Sometimes you'll need to push the ball away from the hole."
-const DUNGBEETLE_TUTORIAL_HINT_PLAN =
+const TUMBLEBUG_TUTORIAL_HINT_PLAN =
   'Plan ahead. Think about where pieces can go to get out of each other\'s way.'
-const DUNGBEETLE_TUTORIAL_HINT_STEP =
+const TUMBLEBUG_TUTORIAL_HINT_STEP =
   'You can walk over the hole.'
-const DUNGBEETLE_TUTORIAL_HINT_COVER =
+const TUMBLEBUG_TUTORIAL_HINT_COVER =
   'You can push blocks to cover the hole.'
-const DUNGBEETLE_TUTORIAL_HINT_BALL =
+const TUMBLEBUG_TUTORIAL_HINT_BALL =
   'Sometimes the ball feels like the biggest obstacle.'
-const DUNGBEETLE_TUTORIAL_HINT_STAR =
+const TUMBLEBUG_TUTORIAL_HINT_STAR =
   'On daily puzzles, earn a ★ by solving a puzzle in the minimum number of moves.'
 
 /** Phones and tablets. A touchscreen laptop with a pointer still gets the keyboard hint. */
@@ -146,23 +147,23 @@ function getDailyPuzzles(dateKey = getDailyKey()) {
 
 function loadCompletions(dateKey) {
   return [0, 1, 2, 3].map((i) =>
-    ['1', '2'].includes(localStorage.getItem(`dungbeetle:${dateKey}:${i}`))
+    ['1', '2'].includes(localStorage.getItem(`tumblebug:${dateKey}:${i}`))
   )
 }
 
 function loadPerfects(dateKey) {
-  return [0, 1, 2, 3].map((i) => localStorage.getItem(`dungbeetle:${dateKey}:${i}`) === '2')
+  return [0, 1, 2, 3].map((i) => localStorage.getItem(`tumblebug:${dateKey}:${i}`) === '2')
 }
 
 function getStoredPushCount(dateKey, idx) {
-  const v = localStorage.getItem(`dungbeetle:${dateKey}:${idx}:moves`)
+  const v = localStorage.getItem(`tumblebug:${dateKey}:${idx}:moves`)
   return v != null ? parseInt(v, 10) : null
 }
 
 function savePushCount(dateKey, idx, pushes) {
   try {
     localStorage.setItem(
-      `dungbeetle:${dateKey}:${idx}:moves`,
+      `tumblebug:${dateKey}:${idx}:moves`,
       String(Math.min(pushes, MAX_PUSH_DISPLAY))
     )
   } catch {
@@ -177,7 +178,7 @@ function markComplete(dateKey, idx, pushesThisRun, puzzleMinPushes) {
       Number.isFinite(puzzleMinPushes) &&
       pushesThisRun === puzzleMinPushes
     const starWorthy = hitMin
-    const key = `dungbeetle:${dateKey}:${idx}`
+    const key = `tumblebug:${dateKey}:${idx}`
     const existing = localStorage.getItem(key)
     const storedPushes = getStoredPushCount(dateKey, idx)
     if (existing !== '1' && existing !== '2') {
@@ -196,7 +197,7 @@ function markComplete(dateKey, idx, pushesThisRun, puzzleMinPushes) {
 
 function loadMoveCounts(dateKey) {
   return [0, 1, 2, 3].map((i) => {
-    const v = localStorage.getItem(`dungbeetle:${dateKey}:${i}:moves`)
+    const v = localStorage.getItem(`tumblebug:${dateKey}:${i}:moves`)
     return v != null ? parseInt(v, 10) : null
   })
 }
@@ -204,7 +205,7 @@ function loadMoveCounts(dateKey) {
 const GAME_STATE_VERSION = 1
 
 function storageKeyGameState(dateKey, puzzleIndex) {
-  return `dungbeetle:${dateKey}:${puzzleIndex}:gameState`
+  return `tumblebug:${dateKey}:${puzzleIndex}:gameState`
 }
 
 function loadGameState(dateKey, puzzleIndex, data) {
@@ -306,8 +307,8 @@ function PuzzleBoxes({
   )
 }
 
-export default function DungBeetle() {
-  const chrome = getGameChrome(GAME_KEYS.DUNGBEETLE)
+export default function Tumblebug() {
+  const chrome = getGameChrome(GAME_KEYS.TUMBLEBUG)
   const todayKey = useMemo(() => getDailyKey(), [])
   const [viewingYesterday, setViewingYesterday] = useState(false)
   const daily = useMemo(
@@ -331,10 +332,10 @@ export default function DungBeetle() {
   const curateIdxRef = useRef(0)
 
   const [mode, setMode] = useState(
-    () => getInitialTutorialNav(GAME_KEYS.DUNGBEETLE, puzzleData.tutorial ?? []).mode
+    () => getInitialTutorialNav(GAME_KEYS.TUMBLEBUG, puzzleData.tutorial ?? []).mode
   )
   const [tutorialIdx, setTutorialIdx] = useState(
-    () => getInitialTutorialNav(GAME_KEYS.DUNGBEETLE, puzzleData.tutorial ?? []).tutorialIdx
+    () => getInitialTutorialNav(GAME_KEYS.TUMBLEBUG, puzzleData.tutorial ?? []).tutorialIdx
   )
   const [tutorialHintMoveDismissed, setTutorialHintMoveDismissed] = useState(false)
   const [tutorialHintWalkDismissed, setTutorialHintWalkDismissed] = useState(false)
@@ -350,7 +351,7 @@ export default function DungBeetle() {
   const [touchPrimary] = useState(isTouchPrimaryDevice)
   const [dailyIdx, setDailyIdx] = useState(() =>
     resolveHubDailySlotWithPrefs(
-      GAME_KEYS.DUNGBEETLE,
+      GAME_KEYS.TUMBLEBUG,
       getDailyKey(),
       typeof window !== 'undefined' ? window.location.search : ''
     )
@@ -363,11 +364,11 @@ export default function DungBeetle() {
   const bonusUnlockKey = viewingYesterday ? daily.key : progressKey
   const bonusUnlocked = useMemo(() => {
     void perfects
-    return isBonusUnlocked(GAME_KEYS.DUNGBEETLE, bonusUnlockKey)
+    return isBonusUnlocked(GAME_KEYS.TUMBLEBUG, bonusUnlockKey)
   }, [bonusUnlockKey, perfects])
   const tierSlots = useMemo(() => {
     void suitePrefsEpoch
-    const base = getEnabledTierIndices(GAME_KEYS.DUNGBEETLE)
+    const base = getEnabledTierIndices(GAME_KEYS.TUMBLEBUG)
     return bonusUnlocked ? [...base, BONUS_SLOT] : base
   }, [suitePrefsEpoch, bonusUnlocked])
   dailyKeyRef.current = daily.key
@@ -379,7 +380,7 @@ export default function DungBeetle() {
   const canShareHub = useMemo(() => {
     void completions
     if (viewingYesterday) return false
-    return hasShareableHubProgress(GAME_KEYS.DUNGBEETLE, todayKey)
+    return hasShareableHubProgress(GAME_KEYS.TUMBLEBUG, todayKey)
   }, [todayKey, completions, viewingYesterday])
 
   const [play, setPlay] = useState(null)
@@ -422,9 +423,9 @@ export default function DungBeetle() {
   }, [solved])
 
   const { hasSeenInstructions, showInstructions, setShowInstructions, closeInstructions } =
-    useInstructionsGate('dungbeetle:hasSeenInstructions', {
+    useInstructionsGate('tumblebug:hasSeenInstructions', {
       openOnMount: !curateMode,
-      completionStoragePrefix: 'dungbeetle',
+      completionStoragePrefix: 'tumblebug',
       initiallyClosed: curateMode,
     })
 
@@ -462,18 +463,18 @@ export default function DungBeetle() {
   }, [])
 
   useEffect(() => {
-    if (!curateMode) persistTutorialResumeState(GAME_KEYS.DUNGBEETLE, mode, tutorialIdx)
+    if (!curateMode) persistTutorialResumeState(GAME_KEYS.TUMBLEBUG, mode, tutorialIdx)
   }, [curateMode, mode, tutorialIdx])
 
   useEffect(() => {
     if (curateMode || mode !== 'daily' || viewingYesterday) return
-    persistHubDailySlot(GAME_KEYS.DUNGBEETLE, daily.key, dailyIdx)
+    persistHubDailySlot(GAME_KEYS.TUMBLEBUG, daily.key, dailyIdx)
   }, [curateMode, mode, daily.key, dailyIdx, viewingYesterday])
 
   useEffect(() => {
     if (curateMode || mode !== 'daily') return
     const c = clampDailyIndexToTierPrefs(
-      GAME_KEYS.DUNGBEETLE,
+      GAME_KEYS.TUMBLEBUG,
       dailyIdx,
       undefined,
       bonusUnlockKey
@@ -727,7 +728,7 @@ export default function DungBeetle() {
     completionMarkedRef.current = true
     markComplete(progressKey, dailyIdx, pushes, getParPushes(currentPuzzleData))
     if (dailyIdx === BONUS_SLOT && !viewingYesterday) {
-      finalizeBonusGameTimer(GAME_KEYS.DUNGBEETLE, todayKey)
+      finalizeBonusGameTimer(GAME_KEYS.TUMBLEBUG, todayKey)
     }
     setCompletions(loadCompletions(progressKey))
     setPerfects(loadPerfects(progressKey))
@@ -747,8 +748,8 @@ export default function DungBeetle() {
 
   useEffect(() => {
     if (curateMode || mode !== 'daily') return
-    const done = isSuiteCompleteForPrefs(GAME_KEYS.DUNGBEETLE, progressKey)
-    const unlocked = isBonusUnlocked(GAME_KEYS.DUNGBEETLE, bonusUnlockKey)
+    const done = isSuiteCompleteForPrefs(GAME_KEYS.TUMBLEBUG, progressKey)
+    const unlocked = isBonusUnlocked(GAME_KEYS.TUMBLEBUG, bonusUnlockKey)
     const bonusDoneNow = !!completions[BONUS_SLOT]
 
     const primed =
@@ -762,7 +763,7 @@ export default function DungBeetle() {
       const suiteJustFinished = done && !allDailyDoneCompletionRef.current
       const bonusJustFinished = bonusDoneNow && !bonusCompleteModalRef.current
       if (lateBonusUnlock || suiteJustFinished || bonusJustFinished) {
-        window.setTimeout(() => setShowCompletionModal(true), DUNGBEETLE_SUITE_MODAL_MS)
+        window.setTimeout(() => setShowCompletionModal(true), TUMBLEBUG_SUITE_MODAL_MS)
       }
     }
 
@@ -771,7 +772,7 @@ export default function DungBeetle() {
     bonusCompleteModalRef.current = bonusDoneNow
   }, [curateMode, mode, completions, perfects, progressKey, bonusUnlockKey, suitePrefsEpoch])
 
-  const suiteDone = isSuiteCompleteForPrefs(GAME_KEYS.DUNGBEETLE, progressKey)
+  const suiteDone = isSuiteCompleteForPrefs(GAME_KEYS.TUMBLEBUG, progressKey)
   const bonusDone = !!completions[BONUS_SLOT]
   const primaryLabel = solved
     ? curateMode
@@ -789,7 +790,7 @@ export default function DungBeetle() {
           : CTA_LABELS.NEXT_PUZZLE
     : null
 
-  useSuiteCompletionTimer(GAME_KEYS.DUNGBEETLE, todayKey, {
+  useSuiteCompletionTimer(GAME_KEYS.TUMBLEBUG, todayKey, {
     countingUnsolvedPuzzle:
       !curateMode &&
       mode === 'daily' &&
@@ -799,7 +800,7 @@ export default function DungBeetle() {
       !solved,
   })
 
-  useBonusCompletionTimer(GAME_KEYS.DUNGBEETLE, todayKey, {
+  useBonusCompletionTimer(GAME_KEYS.TUMBLEBUG, todayKey, {
     countingUnsolvedBonus:
       !curateMode &&
       mode === 'daily' &&
@@ -874,18 +875,18 @@ export default function DungBeetle() {
       else {
         setViewingYesterday(false)
         setMode('daily')
-        setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.DUNGBEETLE, 0, undefined, progressKey))
+        setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.TUMBLEBUG, 0, undefined, progressKey))
       }
     } else if (
-      isSuiteCompleteForPrefs(GAME_KEYS.DUNGBEETLE, progressKey) &&
-      isBonusUnlocked(GAME_KEYS.DUNGBEETLE, bonusUnlockKey) &&
+      isSuiteCompleteForPrefs(GAME_KEYS.TUMBLEBUG, progressKey) &&
+      isBonusUnlocked(GAME_KEYS.TUMBLEBUG, bonusUnlockKey) &&
       !completions[BONUS_SLOT]
     ) {
       setSolved(false)
       setCelebrating(false)
       setDailyIdx(BONUS_SLOT)
     } else {
-      const next = nextIncompleteEnabledTierExcluding(GAME_KEYS.DUNGBEETLE, progressKey, dailyIdx)
+      const next = nextIncompleteEnabledTierExcluding(GAME_KEYS.TUMBLEBUG, progressKey, dailyIdx)
       if (next !== null) {
         setSolved(false)
         setCelebrating(false)
@@ -898,7 +899,7 @@ export default function DungBeetle() {
     setShowCompletionModal(false)
     setViewingYesterday(false)
     setMode('daily')
-    setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.DUNGBEETLE, 0, undefined, todayKey))
+    setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.TUMBLEBUG, 0, undefined, todayKey))
   }, [todayKey])
 
   const goToBonusPuzzle = useCallback(() => {
@@ -916,10 +917,10 @@ export default function DungBeetle() {
       if (next) {
         setMode('daily')
         const pk = toPracticeStorageDateKey(getYesterdayCalendarKey())
-        const first = nextIncompleteEnabledTierExcluding(GAME_KEYS.DUNGBEETLE, pk, -1)
-        setDailyIdx(first ?? clampDailyIndexToTierPrefs(GAME_KEYS.DUNGBEETLE, 0, undefined, pk))
+        const first = nextIncompleteEnabledTierExcluding(GAME_KEYS.TUMBLEBUG, pk, -1)
+        setDailyIdx(first ?? clampDailyIndexToTierPrefs(GAME_KEYS.TUMBLEBUG, 0, undefined, pk))
       } else {
-        setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.DUNGBEETLE, 0, undefined, todayKey))
+        setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.TUMBLEBUG, 0, undefined, todayKey))
       }
       return next
     })
@@ -930,7 +931,7 @@ export default function DungBeetle() {
       const entry = roster[curateIdx]
       const p = currentPuzzleData
       if (!entry || !p) return
-      const text = formatCurateClipboard('dungbeetle', entry.tier, entry.indexInTier + 1, p, 200)
+      const text = formatCurateClipboard('tumblebug', entry.tier, entry.indexInTier + 1, p, 200)
       void navigator.clipboard.writeText(text).then(
         () => {
           setCurateCopyHint('Copied puzzle id')
@@ -1067,144 +1068,7 @@ export default function DungBeetle() {
   const pushesDisplay = Math.min(pushes, MAX_PUSH_DISPLAY)
 
   return (
-    <div className="game-container dungbeetle-game">
-      <style>{`
-        .dungbeetle-game {
-          --db-ink: #111;
-          --db-green: #16a34a;
-          --db-yellow: #f4c542;
-          --db-blue: #6bb6d9;
-          --db-piece-green: #77ba74;
-          --db-purple: #b67ac6;
-          --db-orange: #e98a52;
-          font-family: Outfit, system-ui, sans-serif;
-          -webkit-tap-highlight-color: transparent;
-          user-select: none;
-          touch-action: manipulation;
-        }
-        .dungbeetle-game .game-stage {
-          width: 100%;
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          padding: 10px 0;
-          flex-grow: 1;
-          flex-shrink: 1;
-          min-height: 0;
-        }
-        .dungbeetle-game #dungbeetle-canvas-wrap {
-          width: 100%;
-          aspect-ratio: 1 / 1;
-          position: relative;
-          margin: 0 auto;
-          background: #fff;
-          border: 2px solid #0a0a0a;
-          min-width: 280px;
-          touch-action: none;
-          cursor: default;
-          overflow: hidden;
-          -webkit-tap-highlight-color: transparent;
-          -webkit-touch-callout: none;
-          user-select: none;
-        }
-        .dungbeetle-game .grid-overlay,
-        .dungbeetle-game .grid-line {
-          pointer-events: none;
-        }
-        .dungbeetle-game .grid-overlay {
-          position: absolute;
-          inset: 0;
-          display: grid;
-          width: 100%;
-          height: 100%;
-        }
-        .dungbeetle-game .grid-line {
-          border-right: 1.5px solid #bbb;
-          border-bottom: 1.5px solid #bbb;
-          box-sizing: border-box;
-          position: relative;
-          background: #fff;
-        }
-        .dungbeetle-game .grid-line.target::after {
-          content: "";
-          position: absolute;
-          inset: 24%;
-          border-radius: 50%;
-          background: #2b211b;
-          box-shadow: inset 0 0 0 5px rgba(0,0,0,.18);
-          z-index: 1;
-        }
-        .dungbeetle-game .piece-block {
-          position: absolute;
-          border: 3px solid var(--db-ink);
-          z-index: 3;
-          box-sizing: border-box;
-          transition: left 90ms linear, top 90ms linear;
-          pointer-events: none;
-        }
-        .dungbeetle-game .piece-block::after {
-          content: "";
-          position: absolute;
-          inset: 6px;
-          border: 2px solid rgba(255,255,255,.42);
-          pointer-events: none;
-        }
-        .dungbeetle-game .piece-I { background: var(--db-blue); }
-        .dungbeetle-game .piece-L { background: var(--db-orange); }
-        .dungbeetle-game .piece-O { background: var(--db-yellow); }
-        .dungbeetle-game .piece-S { background: var(--db-piece-green); }
-        .dungbeetle-game .piece-T { background: var(--db-purple); }
-        .dungbeetle-game .piece-unknown { background: #9da7b1; }
-        .dungbeetle-game .dung-ball {
-          position: absolute;
-          border-radius: 50%;
-          background: #6b4b2f;
-          border: 3px solid var(--db-ink);
-          z-index: 7;
-          box-shadow: inset -7px -7px 0 rgba(0,0,0,.10);
-          transition: left 90ms linear, top 90ms linear;
-          pointer-events: none;
-        }
-        .dungbeetle-game .hole-overlay {
-          position: absolute;
-          border-radius: 50%;
-          background: #2b211b;
-          box-shadow: inset 0 0 0 5px rgba(0,0,0,.18);
-          opacity: .22;
-          z-index: 6;
-          pointer-events: none;
-        }
-        .dungbeetle-game .player-layer {
-          position: absolute;
-          z-index: 8;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: left 90ms linear, top 90ms linear;
-          pointer-events: none;
-          transform-origin: 50% 55%;
-        }
-        .dungbeetle-game .player-layer svg {
-          width: 100%;
-          height: 100%;
-          overflow: visible;
-        }
-        @keyframes dungbeetle-celebrate {
-          0%   { transform: rotate(0deg) scale(1); }
-          15%  { transform: rotate(-14deg) scale(1.06); }
-          30%  { transform: rotate(14deg) scale(1.06); }
-          45%  { transform: rotate(-11deg) scale(1.05); }
-          60%  { transform: rotate(11deg) scale(1.05); }
-          75%  { transform: rotate(-6deg) scale(1.03); }
-          90%  { transform: rotate(6deg) scale(1.02); }
-          100% { transform: rotate(0deg) scale(1); }
-        }
-        .dungbeetle-game .player-layer.celebrating {
-          animation: dungbeetle-celebrate 700ms ease-in-out 1;
-        }
-        .dungbeetle-game .stats-num.at-par { color: var(--db-green); }
-      `}</style>
-
+    <div className="game-container tumblebug-game">
       <TopBar
         title={chrome.title}
         onHome={() => {
@@ -1213,7 +1077,7 @@ export default function DungBeetle() {
         onCube={() => setShowLinks(true)}
         linksViaTitleOnly
         puzzleChrome={{
-          gameKey: GAME_KEYS.DUNGBEETLE,
+          gameKey: GAME_KEYS.TUMBLEBUG,
           onStats: handleStatsClick,
           onHelp: () => setShowInstructions(true),
           onTutorial: () => {
@@ -1288,8 +1152,8 @@ export default function DungBeetle() {
                 <DismissibleHintToast
                   message={
                     touchPrimary
-                      ? DUNGBEETLE_TUTORIAL_HINT_MOVE_TOUCH
-                      : DUNGBEETLE_TUTORIAL_HINT_MOVE_KEYBOARD
+                      ? TUMBLEBUG_TUTORIAL_HINT_MOVE_TOUCH
+                      : TUMBLEBUG_TUTORIAL_HINT_MOVE_KEYBOARD
                   }
                   align="center"
                   onDismiss={() => setTutorialHintMoveDismissed(true)}
@@ -1299,8 +1163,8 @@ export default function DungBeetle() {
                 <DismissibleHintToast
                   message={
                     touchPrimary
-                      ? DUNGBEETLE_TUTORIAL_HINT_WALK_TOUCH
-                      : DUNGBEETLE_TUTORIAL_HINT_WALK_KEYBOARD
+                      ? TUMBLEBUG_TUTORIAL_HINT_WALK_TOUCH
+                      : TUMBLEBUG_TUTORIAL_HINT_WALK_KEYBOARD
                   }
                   align="center"
                   onDismiss={() => setTutorialHintWalkDismissed(true)}
@@ -1308,7 +1172,7 @@ export default function DungBeetle() {
               )}
               {tutorialIdx === 2 && !tutorialHintChainDismissed && (
                 <DismissibleHintToast
-                  message={DUNGBEETLE_TUTORIAL_HINT_CHAIN}
+                  message={TUMBLEBUG_TUTORIAL_HINT_CHAIN}
                   align="center"
                   onDismiss={() => setTutorialHintChainDismissed(true)}
                 />
@@ -1317,8 +1181,8 @@ export default function DungBeetle() {
                 <DismissibleHintToast
                   message={
                     touchPrimary
-                      ? DUNGBEETLE_TUTORIAL_HINT_STUCK
-                      : DUNGBEETLE_TUTORIAL_HINT_STUCK_KEYBOARD
+                      ? TUMBLEBUG_TUTORIAL_HINT_STUCK
+                      : TUMBLEBUG_TUTORIAL_HINT_STUCK_KEYBOARD
                   }
                   align="center"
                   onDismiss={() => setTutorialHintStuckDismissed(true)}
@@ -1326,49 +1190,49 @@ export default function DungBeetle() {
               )}
               {tutorialIdx === 4 && !tutorialHintOrderDismissed && (
                 <DismissibleHintToast
-                  message={DUNGBEETLE_TUTORIAL_HINT_ORDER}
+                  message={TUMBLEBUG_TUTORIAL_HINT_ORDER}
                   align="center"
                   onDismiss={() => setTutorialHintOrderDismissed(true)}
                 />
               )}
               {tutorialIdx === 5 && !tutorialHintDetourDismissed && (
                 <DismissibleHintToast
-                  message={DUNGBEETLE_TUTORIAL_HINT_DETOUR}
+                  message={TUMBLEBUG_TUTORIAL_HINT_DETOUR}
                   align="center"
                   onDismiss={() => setTutorialHintDetourDismissed(true)}
                 />
               )}
               {tutorialIdx === 6 && !tutorialHintPlanDismissed && (
                 <DismissibleHintToast
-                  message={DUNGBEETLE_TUTORIAL_HINT_PLAN}
+                  message={TUMBLEBUG_TUTORIAL_HINT_PLAN}
                   align="center"
                   onDismiss={() => setTutorialHintPlanDismissed(true)}
                 />
               )}
               {tutorialIdx === 7 && !tutorialHintStepDismissed && (
                 <DismissibleHintToast
-                  message={DUNGBEETLE_TUTORIAL_HINT_STEP}
+                  message={TUMBLEBUG_TUTORIAL_HINT_STEP}
                   align="center"
                   onDismiss={() => setTutorialHintStepDismissed(true)}
                 />
               )}
               {tutorialIdx === 8 && !tutorialHintCoverDismissed && (
                 <DismissibleHintToast
-                  message={DUNGBEETLE_TUTORIAL_HINT_COVER}
+                  message={TUMBLEBUG_TUTORIAL_HINT_COVER}
                   align="center"
                   onDismiss={() => setTutorialHintCoverDismissed(true)}
                 />
               )}
               {tutorialIdx === 9 && !tutorialHintBallDismissed && (
                 <DismissibleHintToast
-                  message={DUNGBEETLE_TUTORIAL_HINT_BALL}
+                  message={TUMBLEBUG_TUTORIAL_HINT_BALL}
                   align="center"
                   onDismiss={() => setTutorialHintBallDismissed(true)}
                 />
               )}
               {tutorialIdx === 10 && !tutorialHintStarDismissed && (
                 <DismissibleHintToast
-                  message={DUNGBEETLE_TUTORIAL_HINT_STAR}
+                  message={TUMBLEBUG_TUTORIAL_HINT_STAR}
                   align="center"
                   onDismiss={() => setTutorialHintStarDismissed(true)}
                 />
@@ -1390,7 +1254,7 @@ export default function DungBeetle() {
               className="skip-link"
               onClick={() => {
                 setMode('daily')
-                setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.DUNGBEETLE, 0, undefined, todayKey))
+                setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.TUMBLEBUG, 0, undefined, todayKey))
               }}
             >
               Skip Tutorial
@@ -1438,7 +1302,7 @@ export default function DungBeetle() {
               />
             ) : (
               <GameShareNavButton
-                gameKey={GAME_KEYS.DUNGBEETLE}
+                gameKey={GAME_KEYS.TUMBLEBUG}
                 dateKey={todayKey}
                 canShare={canShareHub}
               />
@@ -1449,10 +1313,10 @@ export default function DungBeetle() {
 
       <div className="game-stage">
         <div
-          id="dungbeetle-canvas-wrap"
+          id="tumblebug-canvas-wrap"
           ref={wrapperRef}
           style={{
-            maxWidth: `min(460px, calc(100dvh - 300px), ${gridSize * DUNGBEETLE_MAX_CELL_PX}px)`,
+            maxWidth: `min(460px, calc(100dvh - 300px), ${gridSize * TUMBLEBUG_MAX_CELL_PX}px)`,
           }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -1516,7 +1380,7 @@ export default function DungBeetle() {
               )}
 
               <div
-                className="dung-ball"
+                className="tumble-ball"
                 style={{
                   width: Math.min(56, cellW * 0.7),
                   height: Math.min(56, cellH * 0.7),
@@ -1533,7 +1397,7 @@ export default function DungBeetle() {
                   left: play.player.c * cellW + (cellW - Math.min(62, cellW * 0.78)) / 2,
                   top: play.player.r * cellH + (cellH - Math.min(62, cellH * 0.78)) / 2,
                 }}
-                dangerouslySetInnerHTML={{ __html: SVG_DUNG_BEETLE }}
+                dangerouslySetInnerHTML={{ __html: SVG_TUMBLEBUG }}
               />
             </>
           )}
@@ -1569,14 +1433,14 @@ export default function DungBeetle() {
         intent={MODAL_INTENTS.INSTRUCTIONS}
       >
         <h1 className="title" style={{ marginBottom: '2rem', textAlign: 'center' }}>
-          Dung Beetle
+          Tumblebug
         </h1>
         <div style={{ flex: 1, textAlign: 'center' }}>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '2rem' }}>
-            <DungBeetleIcon size={80} />
+            <TumblebugIcon size={80} />
           </div>
           <p style={{ fontSize: '1.1rem', lineHeight: '1.6' }}>
-            Roll the brown dung ball into the hole. Walk with <b>arrow keys</b>/<b>WASD</b>,{' '}
+            Roll the ball into the hole. Walk with <b>arrow keys</b>/<b>WASD</b>,{' '}
             <b>swipe</b>, or <b>tap a reachable square</b>. Push tetrominoes (each counts as a push).
             Pushing the ball is free.
           </p>
@@ -1601,7 +1465,7 @@ export default function DungBeetle() {
                 onClick={() => {
                   closeInstructions()
                   setMode('daily')
-                  setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.DUNGBEETLE, 0, undefined, todayKey))
+                  setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.TUMBLEBUG, 0, undefined, todayKey))
                 }}
               >
                 {CTA_LABELS.SKIP_TUTORIAL}
@@ -1614,7 +1478,7 @@ export default function DungBeetle() {
               onClick={() => {
                 closeInstructions()
                 setMode('daily')
-                setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.DUNGBEETLE, 0, undefined, todayKey))
+                setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.TUMBLEBUG, 0, undefined, todayKey))
               }}
             >
               {CTA_LABELS.PLAY_TODAYS_PUZZLES_UPPER}
@@ -1627,7 +1491,7 @@ export default function DungBeetle() {
       <SimpleGameStatsModal
         show={showStats}
         onClose={() => setShowStats(false)}
-        gameKey={GAME_KEYS.DUNGBEETLE}
+        gameKey={GAME_KEYS.TUMBLEBUG}
         dailySuiteFooter={{
           dateKey: todayKey,
           completions: viewingYesterday ? loadCompletions(todayKey) : completions,
@@ -1638,7 +1502,7 @@ export default function DungBeetle() {
       <SuiteGameCompletionModal
         show={showCompletionModal && !curateMode}
         onClose={() => setShowCompletionModal(false)}
-        gameKey={GAME_KEYS.DUNGBEETLE}
+        gameKey={GAME_KEYS.TUMBLEBUG}
         dateKey={daily.key}
         hubDiceCompletions={completions}
         hubDicePerfects={perfects}

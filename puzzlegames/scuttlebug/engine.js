@@ -1,4 +1,4 @@
-/** Pure Scuttlebug game logic (no React / DOM). No dung ball — player reaches the hole. */
+/** Pure Scuttlebug game logic (no React / DOM). No ball — player reaches the hole. */
 
 export const DEFAULT_SIZE = 7
 

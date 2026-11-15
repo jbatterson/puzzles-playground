@@ -1,5 +1,5 @@
 /**
- * Freedom score along a Dung Beetle official solution.
+ * Freedom score along a Tumblebug official solution.
  *
  * Checkpoints: start, and after each completed sequence that occurs *before*
  * the final block sequence. No scoring after the last block sequence (remaining

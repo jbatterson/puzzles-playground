@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react'
 import rawPuzzleData from './puzzles.js'
+import './scuttlebug.css'
 import {
   DEFAULT_SIZE,
   clone,
@@ -48,7 +49,7 @@ import { hasShareableHubProgress } from '@shared-contracts/hubSharePlaintext.js'
 import GameShareNavButton from '../../src/shared/GameShareNavButton.jsx'
 import YesterdaySolutionNavButton from '../../src/shared/YesterdaySolutionNavButton.jsx'
 import ScuttlebugIcon from '../../src/shared/icons/ScuttlebugIcon.jsx'
-import { SVG_SCUTTLEBUG } from '../../src/shared/icons/dungBeetleSvg.js'
+import { SVG_SCUTTLEBUG } from '../../src/shared/icons/tumblebugSvg.js'
 import { buildTierRoster, formatCurateClipboard } from '../../src/shared/curateRoster.js'
 import { useCurateModeFromRoster } from '../../src/shared/useCurateMode.js'
 import { CurateCopyToast, CurateLevelNav } from '../../src/shared/CurateModeChrome.jsx'
@@ -922,133 +923,6 @@ export default function Scuttlebug() {
 
   return (
     <div className="game-container scuttlebug-game">
-      <style>{`
-        .scuttlebug-game {
-          --sb-ink: #111;
-          --sb-green: #16a34a;
-          --sb-yellow: #f4c542;
-          --sb-blue: #6bb6d9;
-          --sb-piece-green: #77ba74;
-          --sb-purple: #b67ac6;
-          --sb-orange: #e98a52;
-          font-family: Outfit, system-ui, sans-serif;
-          -webkit-tap-highlight-color: transparent;
-          user-select: none;
-          touch-action: manipulation;
-        }
-        .scuttlebug-game .game-stage {
-          width: 100%;
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          padding: 10px 0;
-          flex-grow: 1;
-          flex-shrink: 1;
-          min-height: 0;
-        }
-        .scuttlebug-game #scuttlebug-canvas-wrap {
-          width: 100%;
-          aspect-ratio: 1 / 1;
-          position: relative;
-          margin: 0 auto;
-          background: #fff;
-          border: 2px solid #0a0a0a;
-          min-width: 280px;
-          touch-action: none;
-          cursor: default;
-          overflow: hidden;
-          -webkit-tap-highlight-color: transparent;
-          -webkit-touch-callout: none;
-          user-select: none;
-        }
-        .scuttlebug-game .grid-overlay,
-        .scuttlebug-game .grid-line {
-          pointer-events: none;
-        }
-        .scuttlebug-game .grid-overlay {
-          position: absolute;
-          inset: 0;
-          display: grid;
-          width: 100%;
-          height: 100%;
-        }
-        .scuttlebug-game .grid-line {
-          border-right: 1.5px solid #bbb;
-          border-bottom: 1.5px solid #bbb;
-          box-sizing: border-box;
-          position: relative;
-          background: #fff;
-        }
-        .scuttlebug-game .grid-line.target::after {
-          content: "";
-          position: absolute;
-          inset: 24%;
-          border-radius: 50%;
-          background: #2b211b;
-          box-shadow: inset 0 0 0 5px rgba(0,0,0,.18);
-          z-index: 1;
-        }
-        .scuttlebug-game .piece-block {
-          position: absolute;
-          border: 3px solid var(--sb-ink);
-          z-index: 3;
-          box-sizing: border-box;
-          transition: left 90ms linear, top 90ms linear;
-          pointer-events: none;
-        }
-        .scuttlebug-game .piece-block::after {
-          content: "";
-          position: absolute;
-          inset: 6px;
-          border: 2px solid rgba(255,255,255,.42);
-          pointer-events: none;
-        }
-        .scuttlebug-game .piece-I { background: var(--sb-blue); }
-        .scuttlebug-game .piece-L { background: var(--sb-orange); }
-        .scuttlebug-game .piece-O { background: var(--sb-yellow); }
-        .scuttlebug-game .piece-S { background: var(--sb-piece-green); }
-        .scuttlebug-game .piece-T { background: var(--sb-purple); }
-        .scuttlebug-game .piece-unknown { background: #9da7b1; }
-        .scuttlebug-game .hole-overlay {
-          position: absolute;
-          border-radius: 50%;
-          background: #2b211b;
-          box-shadow: inset 0 0 0 5px rgba(0,0,0,.18);
-          opacity: .22;
-          z-index: 6;
-          pointer-events: none;
-        }
-        .scuttlebug-game .player-layer {
-          position: absolute;
-          z-index: 8;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: left 90ms linear, top 90ms linear;
-          pointer-events: none;
-          transform-origin: 50% 55%;
-        }
-        .scuttlebug-game .player-layer svg {
-          width: 100%;
-          height: 100%;
-          overflow: visible;
-        }
-        @keyframes scuttlebug-celebrate {
-          0%   { transform: rotate(0deg) scale(1); }
-          15%  { transform: rotate(-14deg) scale(1.06); }
-          30%  { transform: rotate(14deg) scale(1.06); }
-          45%  { transform: rotate(-11deg) scale(1.05); }
-          60%  { transform: rotate(11deg) scale(1.05); }
-          75%  { transform: rotate(-6deg) scale(1.03); }
-          90%  { transform: rotate(6deg) scale(1.02); }
-          100% { transform: rotate(0deg) scale(1); }
-        }
-        .scuttlebug-game .player-layer.celebrating {
-          animation: scuttlebug-celebrate 700ms ease-in-out 1;
-        }
-        .scuttlebug-game .stats-num.at-par { color: var(--sb-green); }
-      `}</style>
-
       <TopBar
         title={chrome.title}
         onHome={() => {
@@ -1260,7 +1134,6 @@ export default function Scuttlebug() {
                   }}
                 />
               )}
-
 
               <div
                 className={`player-layer${celebrating ? ' celebrating' : ''}`}

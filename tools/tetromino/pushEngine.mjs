@@ -1,9 +1,9 @@
 /**
- * Search + generation core for the tetromino push games (Dung Beetle, Scuttlebug).
+ * Search + generation core for the tetromino push games (Tumblebug, Scuttlebug).
  *
  * Cost model matches both games: only tetromino pushes count. Walking is free and the
  * beetle's exact cell never matters, so a state stores its walk region's lowest cell index
- * instead of the beetle position. Dung Beetle ball pushes are also free, which makes the
+ * instead of the beetle position. Tumblebug ball pushes are also free, which makes the
  * search a 0-1 BFS - the first goal popped is push-optimal.
  *
  * Puzzles are built by reverse pushes from a solved board (construct-first), then verified
@@ -174,11 +174,11 @@ export function randomPlacement(size, counts, rng) {
  * beetle path, or a cutoff marker when the budget runs out.
  *
  * @param {object} puzzle `{ size, pieces:[{cells:[{r,c}]}], player:{r,c}, ball?:{r,c}, target:{r,c} }`
- * @param {{ dungMode?: boolean, maxStates?: number, timeBudgetMs?: number }} [options]
+ * @param {{ ballMode?: boolean, maxStates?: number, timeBudgetMs?: number }} [options]
  */
 export function solvePushPuzzle(puzzle, options = {}) {
   const {
-    dungMode = puzzle.ball != null,
+    ballMode = puzzle.ball != null,
     maxStates = 200000,
     timeBudgetMs = 0,
   } = options
@@ -204,7 +204,7 @@ export function solvePushPuzzle(puzzle, options = {}) {
 
   const targetIdx = idxOf(puzzle.target)
   const startPlayerIdx = idxOf(puzzle.player)
-  const startBallIdx = dungMode ? idxOf(puzzle.ball) : -1
+  const startBallIdx = ballMode ? idxOf(puzzle.ball) : -1
 
   // Stamped scratch buffers avoid per-node allocation.
   const occStamp = new Int32Array(cellCount)
@@ -288,7 +288,7 @@ export function solvePushPuzzle(puzzle, options = {}) {
   }
 
   const isGoal = (node) =>
-    dungMode ? node.ballIdx === targetIdx : inRegion(targetIdx)
+    ballMode ? node.ballIdx === targetIdx : inRegion(targetIdx)
 
   const seen = new Set([encode(startRows, startCols, startBallIdx, startRep)])
   let current = [startNode]
@@ -320,7 +320,7 @@ export function solvePushPuzzle(puzzle, options = {}) {
     // Collect successors first: computing a successor's region clobbers the flood buffers.
     const candidates = []
 
-    if (dungMode) {
+    if (ballMode) {
       const br = (node.ballIdx / n) | 0
       const bc = node.ballIdx - br * n
       for (let d = 0; d < 4; d++) {
@@ -481,7 +481,7 @@ export function solvePushPuzzle(puzzle, options = {}) {
       }
     }
 
-    if (!dungMode) {
+    if (!ballMode) {
       loadOcc(rows, cols)
       const walk = walkPath(playerIdx, targetIdx, ballIdx)
       if (walk == null) return null
@@ -539,11 +539,11 @@ export function solvePushPuzzle(puzzle, options = {}) {
  * tetromino pushes (free ball tours do not multiply solns or the search).
  *
  * @param {object} puzzle
- * @param {{ dungMode?: boolean, maxStates?: number, maxPaths?: number, timeBudgetMs?: number }} [options]
+ * @param {{ ballMode?: boolean, maxStates?: number, maxPaths?: number, timeBudgetMs?: number }} [options]
  */
 export function analyzeCanonicalTetrominoSolution(puzzle, options = {}) {
   const {
-    dungMode = puzzle.ball != null,
+    ballMode = puzzle.ball != null,
     maxStates = 2_000_000,
     maxPaths = 5_000_000,
     timeBudgetMs = 120_000,
@@ -569,7 +569,7 @@ export function analyzeCanonicalTetrominoSolution(puzzle, options = {}) {
 
   const targetIdx = idxOf(puzzle.target)
   const startPlayerIdx = idxOf(puzzle.player)
-  const startBallIdx = dungMode ? idxOf(puzzle.ball) : -1
+  const startBallIdx = ballMode ? idxOf(puzzle.ball) : -1
 
   const occStamp = new Int32Array(cellCount)
   const occPiece = new Int8Array(cellCount)
@@ -696,7 +696,7 @@ export function analyzeCanonicalTetrominoSolution(puzzle, options = {}) {
       }
     }
 
-    if (!dungMode) {
+    if (!ballMode) {
       loadOcc(rows, cols)
       const walk = walkPath(playerIdx, targetIdx, ballIdx)
       if (walk == null) return null
@@ -708,7 +708,7 @@ export function analyzeCanonicalTetrominoSolution(puzzle, options = {}) {
 
   function collectCandidates(node) {
     const candidates = []
-    if (dungMode) {
+    if (ballMode) {
       const br = (node.ballIdx / n) | 0
       const bc = node.ballIdx - br * n
       for (let d = 0; d < 4; d++) {
@@ -806,7 +806,7 @@ export function analyzeCanonicalTetrominoSolution(puzzle, options = {}) {
   }
 
   function isGoal(node) {
-    if (dungMode) return node.ballIdx === targetIdx
+    if (ballMode) return node.ballIdx === targetIdx
     loadOcc(node.rows, node.cols)
     floodRegion(node.playerIdx, node.ballIdx)
     return inRegion(targetIdx)
@@ -857,7 +857,7 @@ export function analyzeCanonicalTetrominoSolution(puzzle, options = {}) {
     loadOcc(node.rows, node.cols)
     floodRegion(node.playerIdx, node.ballIdx)
 
-    if (dungMode ? node.ballIdx === targetIdx : inRegion(targetIdx)) {
+    if (ballMode ? node.ballIdx === targetIdx : inRegion(targetIdx)) {
       if (minPushes == null) minPushes = node.cost
       continue
     }
@@ -934,10 +934,10 @@ export function analyzeCanonicalTetrominoSolution(puzzle, options = {}) {
 
     loadOcc(node.rows, node.cols)
     floodRegion(node.playerIdx, node.ballIdx)
-    if (dungMode ? node.ballIdx === targetIdx : inRegion(targetIdx)) {
+    if (ballMode ? node.ballIdx === targetIdx : inRegion(targetIdx)) {
       if (node.cost === minPushes) {
         let endMoves = node.moves
-        if (!dungMode) {
+        if (!ballMode) {
           const walk = walkPath(node.playerIdx, targetIdx, node.ballIdx)
           if (walk == null) continue
           endMoves += walk.length
@@ -1069,7 +1069,7 @@ export function analyzeCanonicalTetrominoSolution(puzzle, options = {}) {
   function componentHasGoal(component) {
     for (const node of component) {
       if (node.cost !== minPushes) continue
-      if (dungMode) {
+      if (ballMode) {
         if (node.ballIdx === targetIdx) return true
       } else {
         loadOcc(node.rows, node.cols)
@@ -1352,7 +1352,7 @@ function proposePiecePull(state, i, dir, rng, canChain) {
   return null
 }
 
-/** Propose undoing one forward ball push (free in Dung Beetle, so it never costs par). */
+/** Propose undoing one forward ball push (free in Tumblebug, so it never costs par). */
 function proposeBallPull(state, dir) {
   const n = state.size
   const { dr, dc } = dir
@@ -1381,13 +1381,13 @@ function proposeBallPull(state, dir) {
  * authority. Left loose, this is structured sampling with bounded verification; some candidates
  * come back unsolvable and get dropped.
  *
- * @param {{ size: number, counts: Record<string, number>, dungMode: boolean, reversePushes: number, minMoved: number, ballPulls?: number, strictChain?: boolean, rng: () => number }} config
+ * @param {{ size: number, counts: Record<string, number>, ballMode: boolean, reversePushes: number, minMoved: number, ballPulls?: number, strictChain?: boolean, rng: () => number }} config
  */
 export function generateByReversePushes(config) {
   const {
     size,
     counts,
-    dungMode,
+    ballMode,
     reversePushes,
     minMoved,
     ballPulls = 0,
@@ -1404,7 +1404,7 @@ export function generateByReversePushes(config) {
       if (!placement.used.has(r * size + c)) empty.push({ r, c })
     }
   }
-  if (empty.length < (dungMode ? 2 : 1)) return null
+  if (empty.length < (ballMode ? 2 : 1)) return null
 
   const state = {
     size,
@@ -1449,7 +1449,7 @@ export function generateByReversePushes(config) {
    * forward push necessary.
    */
   const plugTargets = () => {
-    if (dungMode) {
+    if (ballMode) {
       const ballIdx = state.ball.r * size + state.ball.c
       return new Set([...trail].filter((idx) => idx !== ballIdx))
     }
@@ -1496,14 +1496,14 @@ export function generateByReversePushes(config) {
     return free
   }
 
-  // Dung Beetle's last forward move should drop the ball in the hole, so undo that first -
+  // Tumblebug's last forward move should drop the ball in the hole, so undo that first -
   // otherwise the ball never leaves the target and the puzzle starts solved. Try holes until
   // one has room behind it rather than throwing the whole placement away.
   const holes = shuffle(empty, rng)
     .map((cell) => ({ cell, rank: freeNeighbours(cell) + rng() }))
     .sort((a, b) => a.rank - b.rank)
     .map((entry) => entry.cell)
-  if (dungMode) {
+  if (ballMode) {
     let opened = false
     for (const hole of holes) {
       state.target = hole
@@ -1536,7 +1536,7 @@ export function generateByReversePushes(config) {
   // Alternate "let the win retreat" with "plug the route it just used". Each plug is what a
   // forward solve has to spend pushes undoing, so plugs - not chain length - set the par.
   for (let phase = 0; phase < reversePushes * 3 && pushesApplied < reversePushes; phase++) {
-    if (dungMode) {
+    if (ballMode) {
       const retreat = 1 + Math.floor(rng() * 3)
       for (let i = 0; i < retreat && ballPullsApplied < ballPulls; i++) {
         if (!tryBallPull()) break
@@ -1556,7 +1556,7 @@ export function generateByReversePushes(config) {
   if (player.r === target.r && player.c === target.c) return null
   if (pieceAtRC(state, target.r, target.c) !== -1) return null
   if (pieceAtRC(state, player.r, player.c) !== -1) return null
-  if (dungMode) {
+  if (ballMode) {
     if (ball.r === target.r && ball.c === target.c) return null
     if (ball.r === player.r && ball.c === player.c) return null
     if (pieceAtRC(state, ball.r, ball.c) !== -1) return null
@@ -1573,7 +1573,7 @@ export function generateByReversePushes(config) {
 }
 
 /** Ledger line matching the shapes already used in each game's puzzles.js. */
-export function formatLedgerLine(puzzle, result, dungMode) {
+export function formatLedgerLine(puzzle, result, ballMode) {
   const grouped = {}
   for (const piece of puzzle.pieces) {
     if (!grouped[piece.type]) grouped[piece.type] = []
@@ -1582,9 +1582,9 @@ export function formatLedgerLine(puzzle, result, dungMode) {
   const head =
     `{ size: ${puzzle.size}, pieces: ${JSON.stringify(grouped)}, ` +
     `player: [${puzzle.player.r},${puzzle.player.c}], ` +
-    (dungMode ? `ball: [${puzzle.ball.r},${puzzle.ball.c}], ` : '') +
+    (ballMode ? `ball: [${puzzle.ball.r},${puzzle.ball.c}], ` : '') +
     `hole: [${puzzle.target.r},${puzzle.target.c}], pushes: ${result.pushes}, ` +
-    (dungMode ? `ballPushes: ${result.ballPushes}, ` : '') +
+    (ballMode ? `ballPushes: ${result.ballPushes}, ` : '') +
     `blocksMoved: ${result.blocksMoved},`
   return `${head}\n  solution: "${result.solution}" },`
 }

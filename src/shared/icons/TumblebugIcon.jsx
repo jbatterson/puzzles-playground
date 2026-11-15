@@ -1,12 +1,12 @@
 import React from 'react'
-import { SVG_DUNG_BEETLE } from './dungBeetleSvg.js'
+import { SVG_TUMBLEBUG } from './tumblebugSvg.js'
 
-const SIZED_BEETLE = SVG_DUNG_BEETLE.replace(
+const SIZED_BEETLE = SVG_TUMBLEBUG.replace(
   /<svg\b/,
   '<svg width="100%" height="100%" style="display:block"'
 )
 
-export default function DungBeetleIcon({ size = 28, className = '' }) {
+export default function TumblebugIcon({ size = 28, className = '' }) {
   return (
     <span
       className={className}

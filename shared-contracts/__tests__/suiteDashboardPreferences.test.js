@@ -34,7 +34,7 @@ describe('createDefaultSuiteDashboardPreferences', () => {
       GAME_KEYS.SUMTILES,
       GAME_KEYS.PRODUCTILES,
       GAME_KEYS.ROLYPOLY,
-      GAME_KEYS.DUNGBEETLE,
+      GAME_KEYS.TUMBLEBUG,
       GAME_KEYS.SCUTTLEBUG,
     ]
     for (const key of threeTierKeys) {

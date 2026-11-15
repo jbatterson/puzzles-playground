@@ -33,7 +33,7 @@ const GAME_TITLES = Object.freeze({
   sumtiles: 'Sum Tiles',
   productiles: 'Productiles',
   rolypoly: 'Roly Poly',
-  dungbeetle: 'Dung Beetle',
+  tumblebug: 'Tumblebug',
   scuttlebug: 'Scuttlebug',
 })
 

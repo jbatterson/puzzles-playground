@@ -9,8 +9,8 @@ function beetleMarkSvg(shellFill) {
   return `<svg viewBox="0 0 150 150" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path fill="#000" d="${BODY_PATH}"/><path fill="${shellFill}" d="${SHELL_PATH}"/></svg>`
 }
 
-/** Dung Beetle — green shell. */
-export const SVG_DUNG_BEETLE = beetleMarkSvg('#39b54a')
+/** Tumblebug — green shell. */
+export const SVG_TUMBLEBUG = beetleMarkSvg('#39b54a')
 
 /** Scuttlebug — same mark, amber shell from the prior icon. */
 export const SVG_SCUTTLEBUG = beetleMarkSvg('#F59E0B')

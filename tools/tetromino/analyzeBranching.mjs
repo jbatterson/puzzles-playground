@@ -1,13 +1,13 @@
 /**
- * Branching + reversal stats for Dung Beetle / Scuttlebug ledgers.
+ * Branching + reversal stats for Tumblebug / Scuttlebug ledgers.
  *
  * At each decision (before the first block push, and after each subsequent block push
  * along the stored solution), counts how many distinct pieces the beetle can push from
  * its walk region. Also counts axis reversals per piece and for the ball.
  *
  *   node tools/tetromino/analyzeBranching.mjs
- *   node tools/tetromino/analyzeBranching.mjs --mode=dung
- *   node tools/tetromino/analyzeBranching.mjs --mode=dung --out=tools/reports/dung-branching.csv
+ *   node tools/tetromino/analyzeBranching.mjs --mode=tumblebug
+ *   node tools/tetromino/analyzeBranching.mjs --mode=tumblebug --out=tools/reports/tumblebug-branching.csv
  *
  * Weed-out list (starts forced / stays forced): tools/tetromino/startsForcedStaysForced.mjs
  */
@@ -28,7 +28,7 @@ const args = new Map(
     })
 )
 
-const modes = args.has('mode') ? [args.get('mode')] : ['dung', 'scuttle']
+const modes = args.has('mode') ? [args.get('mode')] : ['tumblebug', 'scuttle']
 const earlyK = args.has('early') ? Number(args.get('early')) : 5
 
 function csvEscape(v) {
@@ -65,8 +65,8 @@ let totalRows = 0
 let failures = 0
 
 for (const mode of modes) {
-  const dungMode = mode === 'dung'
-  const slug = dungMode ? 'dungbeetle' : 'scuttlebug'
+  const ballMode = mode === 'tumblebug'
+  const slug = ballMode ? 'tumblebug' : 'scuttlebug'
   const engine = await import(
     pathToFileURL(path.join(repoRoot, `puzzlegames/${slug}/engine.js`)).href
   )
@@ -79,7 +79,7 @@ for (const mode of modes) {
 
   for (const tier of BRANCHING_TIERS) {
     for (const [i, raw] of (data[tier] || []).entries()) {
-      const a = analyzePuzzle(engine, raw, dungMode, { earlyK })
+      const a = analyzePuzzle(engine, raw, ballMode, { earlyK })
       if (!a.ok) {
         failures++
         console.log(`  ✗ ${tier}[${i}] ${a.why}`)
@@ -100,13 +100,13 @@ for (const mode of modes) {
   const defaultOut = path.join(
     repoRoot,
     'tools/reports',
-    `${dungMode ? 'dung' : 'scuttle'}-branching.csv`
+    `${ballMode ? 'tumblebug' : 'scuttle'}-branching.csv`
   )
   const outPath = args.has('out') ? path.resolve(repoRoot, args.get('out')) : defaultOut
 
   const writePath =
     modes.length > 1 && args.has('out')
-      ? path.join(path.dirname(outPath), `${dungMode ? 'dung' : 'scuttle'}-branching.csv`)
+      ? path.join(path.dirname(outPath), `${ballMode ? 'tumblebug' : 'scuttle'}-branching.csv`)
       : modes.length > 1
         ? defaultOut
         : outPath
@@ -126,7 +126,7 @@ for (const mode of modes) {
   console.log(`  open hist: ${JSON.stringify(opens)}`)
   console.log(
     `  blockReversals max=${Math.max(0, ...rows.map((r) => r.blockReversals))} ` +
-      `ballReversals max=${dungMode ? Math.max(0, ...rows.map((r) => r.ballReversals)) : 'n/a'}`
+      `ballReversals max=${ballMode ? Math.max(0, ...rows.map((r) => r.ballReversals)) : 'n/a'}`
   )
 }
 

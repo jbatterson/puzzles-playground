@@ -9,8 +9,8 @@
  * Early 1;1;1 is OK if the path opens later (e.g. 1;1;1;3) — those are not listed.
  *
  *   node tools/tetromino/startsForcedStaysForced.mjs
- *   node tools/tetromino/startsForcedStaysForced.mjs --mode=dung
- *   node tools/tetromino/startsForcedStaysForced.mjs --mode=dung --tier=medium
+ *   node tools/tetromino/startsForcedStaysForced.mjs --mode=tumblebug
+ *   node tools/tetromino/startsForcedStaysForced.mjs --mode=tumblebug --tier=medium
  *   node tools/tetromino/startsForcedStaysForced.mjs --csv   # also write tools/reports/...-forced.csv
  */
 import fs from 'node:fs'
@@ -34,7 +34,7 @@ const args = new Map(
     })
 )
 
-const modes = args.has('mode') ? [args.get('mode')] : ['dung']
+const modes = args.has('mode') ? [args.get('mode')] : ['tumblebug']
 const tierFilter = args.has('tier') ? args.get('tier') : null
 const writeCsv = args.has('csv')
 const earlyK = args.has('early') ? Number(args.get('early')) : 5
@@ -64,8 +64,8 @@ let total = 0
 let failures = 0
 
 for (const mode of modes) {
-  const dungMode = mode === 'dung'
-  const slug = dungMode ? 'dungbeetle' : 'scuttlebug'
+  const ballMode = mode === 'tumblebug'
+  const slug = ballMode ? 'tumblebug' : 'scuttlebug'
   const engine = await import(
     pathToFileURL(path.join(repoRoot, `puzzlegames/${slug}/engine.js`)).href
   )
@@ -84,7 +84,7 @@ for (const mode of modes) {
     if (tierFilter && tier !== tierFilter) continue
     const tierHits = []
     for (const [i, raw] of (data[tier] || []).entries()) {
-      const a = analyzePuzzle(engine, raw, dungMode, { earlyK })
+      const a = analyzePuzzle(engine, raw, ballMode, { earlyK })
       if (!a.ok) {
         failures++
         console.log(`  ✗ ${tier}[${i}] ${a.why}`)
@@ -104,7 +104,7 @@ for (const mode of modes) {
     for (const r of tierHits.sort((a, b) => a.branchScore - b.branchScore || a.curateTier - b.curateTier)) {
       console.log(
         `    #${r.curateTier}  pushes=${r.pushes}  forced=${r.forcedEarly}  opts=${r.optsFull}  branch=${r.branchScore}` +
-          (dungMode ? `  bRev=${r.blockReversals} ballRev=${r.ballReversals}` : `  bRev=${r.blockReversals}`)
+          (ballMode ? `  bRev=${r.blockReversals} ballRev=${r.ballReversals}` : `  bRev=${r.blockReversals}`)
       )
     }
   }
@@ -116,7 +116,7 @@ for (const mode of modes) {
     const out = path.join(
       repoRoot,
       'tools/reports',
-      `${dungMode ? 'dung' : 'scuttle'}-starts-forced-stays-forced.csv`
+      `${ballMode ? 'tumblebug' : 'scuttle'}-starts-forced-stays-forced.csv`
     )
     fs.mkdirSync(path.dirname(out), { recursive: true })
     const lines = [

@@ -1,5 +1,5 @@
 /**
- * Re-solves every committed Dung Beetle / Scuttlebug puzzle and reports rows whose stored par
+ * Re-solves every committed Tumblebug / Scuttlebug puzzle and reports rows whose stored par
  * (`pushes` / `minPushes`) or `blocksMoved` disagrees with the solver, then replays each stored
  * `solution` through the game's own engine to confirm it actually wins at that push count.
  *
@@ -8,7 +8,7 @@
  *
  *   node tools/tetromino/verifyTetrominoPuzzles.mjs
  *   node tools/tetromino/verifyTetrominoPuzzles.mjs --mode=scuttle --max-states=600000
- *   node tools/tetromino/verifyTetrominoPuzzles.mjs --file=out.txt --mode=dung
+ *   node tools/tetromino/verifyTetrominoPuzzles.mjs --file=out.txt --mode=tumblebug
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -27,7 +27,7 @@ const args = new Map(
     })
 )
 
-const modes = args.has('mode') ? [args.get('mode')] : ['dung', 'scuttle']
+const modes = args.has('mode') ? [args.get('mode')] : ['tumblebug', 'scuttle']
 const maxStates = args.has('max-states') ? Number(args.get('max-states')) : 1500000
 const timeBudgetMs = args.has('verify-ms') ? Number(args.get('verify-ms')) : 30000
 
@@ -58,8 +58,8 @@ function replay(engine, puzzle, solution) {
 }
 
 for (const mode of modes) {
-  const dungMode = mode === 'dung'
-  const dir = dungMode ? 'dungbeetle' : 'scuttlebug'
+  const ballMode = mode === 'tumblebug'
+  const dir = ballMode ? 'tumblebug' : 'scuttlebug'
   const engine = await import(pathToFileURL(path.join(repoRoot, `puzzlegames/${dir}/engine.js`)).href)
   const { normalizePuzzleInput } = engine
 
@@ -81,9 +81,9 @@ for (const mode of modes) {
 
   for (const tier of TIERS) {
     for (const [i, raw] of (data[tier] || []).entries()) {
-      const puzzle = normalizePuzzleInput(raw, dungMode)
+      const puzzle = normalizePuzzleInput(raw, ballMode)
       const storedPar = raw.pushes ?? raw.minPushes ?? null
-      const result = solvePushPuzzle(puzzle, { dungMode, maxStates, timeBudgetMs })
+      const result = solvePushPuzzle(puzzle, { ballMode, maxStates, timeBudgetMs })
       checked++
 
       const label = `${tier}[${i}] ${puzzle.size}x${puzzle.size} ${puzzle.pieces.length}p`

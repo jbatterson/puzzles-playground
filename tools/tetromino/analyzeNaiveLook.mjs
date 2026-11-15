@@ -1,8 +1,8 @@
 /**
- * Full-ledger naive-look report for Dung Beetle: counterintuitive pushes + greedy agent.
+ * Full-ledger naive-look report for Tumblebug: counterintuitive pushes + greedy agent.
  *
  *   node tools/tetromino/analyzeNaiveLook.mjs
- *   node tools/tetromino/analyzeNaiveLook.mjs --out=tools/reports/dung-naive-look.csv
+ *   node tools/tetromino/analyzeNaiveLook.mjs --out=tools/reports/tumblebug-naive-look.csv
  *   node tools/tetromino/analyzeNaiveLook.mjs --tier=easy
  */
 import fs from 'node:fs'
@@ -27,16 +27,16 @@ const pieceCost = args.has('piece-cost') ? Number(args.get('piece-cost')) : 4
 const tierFilter = args.get('tier') || null
 const outPath = path.resolve(
   repoRoot,
-  args.get('out') || 'tools/reports/dung-naive-look.csv'
+  args.get('out') || 'tools/reports/tumblebug-naive-look.csv'
 )
 
 const TIERS = ['tutorial', 'easy', 'medium', 'hard']
 
 const engine = await import(
-  pathToFileURL(path.join(repoRoot, 'puzzlegames/dungbeetle/engine.js')).href
+  pathToFileURL(path.join(repoRoot, 'puzzlegames/tumblebug/engine.js')).href
 )
 const data = (
-  await import(pathToFileURL(path.join(repoRoot, 'puzzlegames/dungbeetle/puzzles.js')).href)
+  await import(pathToFileURL(path.join(repoRoot, 'puzzlegames/tumblebug/puzzles.js')).href)
 ).default
 
 const HEADER = [
@@ -72,7 +72,7 @@ const rows = []
 let failures = 0
 const t0 = Date.now()
 
-console.log(`dungbeetle naive-look  pieceCost=${pieceCost}`)
+console.log(`tumblebug naive-look  pieceCost=${pieceCost}`)
 
 for (const tier of TIERS) {
   if (tierFilter && tier !== tierFilter) continue

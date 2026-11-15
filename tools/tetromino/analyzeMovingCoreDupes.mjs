@@ -1,5 +1,5 @@
 /**
- * Flag Dung Beetle puzzles that share the same *moving* mechanism under D4.
+ * Flag Tumblebug puzzles that share the same *moving* mechanism under D4.
  *
  * Modes (--mode=):
  *   cells   (default) — moved pieces by type + start/end cell sets (scenery ignored)
@@ -9,7 +9,7 @@
  *   node tools/tetromino/analyzeMovingCoreDupes.mjs
  *   node tools/tetromino/analyzeMovingCoreDupes.mjs --mode=st-swap
  *   node tools/tetromino/analyzeMovingCoreDupes.mjs --mode=st-swap --st-diff-only
- *   node tools/tetromino/analyzeMovingCoreDupes.mjs --out=tools/reports/dung-moving-core-dupes.csv
+ *   node tools/tetromino/analyzeMovingCoreDupes.mjs --out=tools/reports/tumblebug-moving-core-dupes.csv
  *   node tools/tetromino/analyzeMovingCoreDupes.mjs --min-cluster=2 --scenery-only
  */
 import fs from 'node:fs'
@@ -37,10 +37,10 @@ if (!['cells', 'st-swap', 'anon'].includes(mode)) {
 
 const defaultOut =
   mode === 'cells'
-    ? 'tools/reports/dung-moving-core-dupes.csv'
+    ? 'tools/reports/tumblebug-moving-core-dupes.csv'
     : mode === 'st-swap'
-      ? 'tools/reports/dung-st-swap-dupes.csv'
-      : 'tools/reports/dung-anon-choreo-dupes.csv'
+      ? 'tools/reports/tumblebug-st-swap-dupes.csv'
+      : 'tools/reports/tumblebug-anon-choreo-dupes.csv'
 
 const outPath = path.resolve(repoRoot, args.get('out') || defaultOut)
 const minCluster = args.has('min-cluster') ? Number(args.get('min-cluster')) : 2
@@ -51,13 +51,13 @@ const stDiffOnly = args.has('st-diff-only')
 const TIERS = ['tutorial', 'easy', 'medium', 'hard']
 
 const engine = await import(
-  pathToFileURL(path.join(repoRoot, 'puzzlegames/dungbeetle/engine.js')).href
+  pathToFileURL(path.join(repoRoot, 'puzzlegames/tumblebug/engine.js')).href
 )
 const { normalizePuzzleInput, initPlayState, tryMove, checkWon, pieceAtIn } = engine
 
 const data = (
   await import(
-    pathToFileURL(path.join(repoRoot, 'puzzlegames/dungbeetle/puzzles.js')).href +
+    pathToFileURL(path.join(repoRoot, 'puzzlegames/tumblebug/puzzles.js')).href +
       `?t=${Date.now()}`
   )
 ).default

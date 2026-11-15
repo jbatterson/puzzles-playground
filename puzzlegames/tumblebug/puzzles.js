@@ -1,5 +1,5 @@
 /**
- * Dung Beetle daily tiers + tutorial.
+ * Tumblebug daily tiers + tutorial.
  *
  * Difficulty bands (approximate): easy lower pushes, medium mid, hard higher.
  * Layouts deduped across tiers.
@@ -11,12 +11,12 @@
  *   glyphs: walk udlr=1, ball NSWE=2, block UDLR=7;
  *   bonus: hole cover +7, +7 per reversing block,
  *          ball-set triangular +1+2+…+n for n maximal ball runs (walks ignored).
- *   See tools/tetromino/dungBeetleDifScore.mjs (run it directly to check stored dif).
+ *   See tools/tetromino/tumblebugDifScore.mjs (run it directly to check stored dif).
  * Tier bands by dif: easy <61, medium 61–100, hard >100 (tutorial separate).
  * Bonus: promoted from hard (dif &gt; 150 and pushes &gt;= 11).
  * Tutorial sorted by dif. Equal dif keeps the listed order.
  * Non-tutorial sorted by pushes then dif.
- * Refresh: npm run canonicalize:tetromino -- --mode=dung --write (skips rows that already have solns).
+ * Refresh: npm run canonicalize:tetromino -- --mode=tumblebug --write (skips rows that already have solns).
  * Optional `note` on a row is a curator flag (preserved by dedupe/canonicalize).
  */
 export default {

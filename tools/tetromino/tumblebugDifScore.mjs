@@ -1,5 +1,5 @@
 /**
- * Dung Beetle difficulty (dif) from the official solution.
+ * Tumblebug difficulty (dif) from the official solution.
  *
  * Base:
  *   block push (UDLR) = 7
@@ -12,8 +12,8 @@
  *   ball-set triangular: +1+2+…+n for n maximal ball-push runs
  *      (walks don't break a run; block pushes do)
  *
- *   import { scoreDungBeetleDif } from './dungBeetleDifScore.mjs'
- *   node tools/tetromino/dungBeetleDifScore.mjs   (checks stored dif in puzzles.js)
+ *   import { scoreTumblebugDif } from './tumblebugDifScore.mjs'
+ *   node tools/tetromino/tumblebugDifScore.mjs   (checks stored dif in puzzles.js)
  */
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -44,7 +44,7 @@ function holeCovered(pieces, hole) {
  *   base: number,
  * }}
  */
-export function scoreDungBeetleDif(raw, engine) {
+export function scoreTumblebugDif(raw, engine) {
   const { normalizePuzzleInput, initPlayState, tryMove, checkWon, pieceAtIn } = engine
   const sol = typeof raw.solution === 'string' ? raw.solution : ''
   const empty = {
@@ -139,16 +139,16 @@ export function scoreDungBeetleDif(raw, engine) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const repoRoot = path.resolve(import.meta.dirname, '..', '..')
   const engine = await import(
-    pathToFileURL(path.join(repoRoot, 'puzzlegames/dungbeetle/engine.js')).href
+    pathToFileURL(path.join(repoRoot, 'puzzlegames/tumblebug/engine.js')).href
   )
-  const abs = path.join(repoRoot, 'puzzlegames/dungbeetle/puzzles.js')
+  const abs = path.join(repoRoot, 'puzzlegames/tumblebug/puzzles.js')
   const data = (await import(pathToFileURL(abs).href + `?t=${Date.now()}`)).default
   let match = 0
   let mismatch = 0
   let unrated = 0
   for (const [tier, list] of Object.entries(data)) {
     list.forEach((raw, i) => {
-      const s = scoreDungBeetleDif(raw, engine)
+      const s = scoreTumblebugDif(raw, engine)
       if (!s.ok) {
         mismatch++
         console.log(`  ✗ ${tier}[${i}] ${s.why}`)

@@ -1,3 +1,4 @@
+import { migrateLegacyTumblebugStorage } from '@shared-contracts/migrateLegacyTumblebugStorage.js'
 import { migrateSwipeToRolyPoly } from '@shared-contracts/migrateSwipeToRolyPoly.js'
 import { pruneStaleGameStateStorage } from '@shared-contracts/pruneGameStateStorage.js'
 import React from 'react'
@@ -86,6 +87,7 @@ function renderLoadFailure(rootEl, err) {
 
 async function boot() {
   migrateSwipeToRolyPoly()
+  migrateLegacyTumblebugStorage()
   pruneStaleGameStateStorage()
   const rootEl = document.getElementById('root')
   if (!rootEl) {

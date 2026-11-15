@@ -1,5 +1,5 @@
 /**
- * Full-ledger freedom report for Dung Beetle.
+ * Full-ledger freedom report for Tumblebug.
  *
  *   node tools/tetromino/analyzeFreedom.mjs
  *   node tools/tetromino/analyzeFreedom.mjs --tier=hard
@@ -33,16 +33,16 @@ const indexes = indexArg
   : null
 const outPath = path.resolve(
   repoRoot,
-  args.get('out') || 'tools/reports/dung-freedom.csv'
+  args.get('out') || 'tools/reports/tumblebug-freedom.csv'
 )
 
 const TIERS = ['tutorial', 'easy', 'medium', 'hard']
 
 const engine = await import(
-  pathToFileURL(path.join(repoRoot, 'puzzlegames/dungbeetle/engine.js')).href
+  pathToFileURL(path.join(repoRoot, 'puzzlegames/tumblebug/engine.js')).href
 )
 const data = (
-  await import(pathToFileURL(path.join(repoRoot, 'puzzlegames/dungbeetle/puzzles.js')).href)
+  await import(pathToFileURL(path.join(repoRoot, 'puzzlegames/tumblebug/puzzles.js')).href)
 ).default
 
 const HEADER = [
@@ -74,7 +74,7 @@ const rows = []
 let failures = 0
 const t0 = Date.now()
 
-console.log('dungbeetle freedom score')
+console.log('tumblebug freedom score')
 
 for (const tier of TIERS) {
   if (tierFilter && tier !== tierFilter) continue

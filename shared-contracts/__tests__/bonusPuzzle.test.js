@@ -15,9 +15,9 @@ const MONDAY = '2026-09-28'
 describe('bonusPuzzle', () => {
   beforeEach(() => localStorage.clear())
 
-  it('supports rolypoly and dungbeetle only', () => {
+  it('supports rolypoly and tumblebug only', () => {
     expect(hasBonusPuzzleSupport('rolypoly')).toBe(true)
-    expect(hasBonusPuzzleSupport('dungbeetle')).toBe(true)
+    expect(hasBonusPuzzleSupport('tumblebug')).toBe(true)
     expect(hasBonusPuzzleSupport('scuttlebug')).toBe(false)
     expect(hasBonusPuzzleSupport('sumtiles')).toBe(false)
   })
@@ -46,8 +46,8 @@ describe('bonusPuzzle', () => {
   })
 
   it('tracks bonus completion on slot 3', () => {
-    expect(isBonusComplete('dungbeetle', SUNDAY)).toBe(false)
-    localStorage.setItem(`dungbeetle:${SUNDAY}:${BONUS_SLOT}`, '1')
-    expect(isBonusComplete('dungbeetle', SUNDAY)).toBe(true)
+    expect(isBonusComplete('tumblebug', SUNDAY)).toBe(false)
+    localStorage.setItem(`tumblebug:${SUNDAY}:${BONUS_SLOT}`, '1')
+    expect(isBonusComplete('tumblebug', SUNDAY)).toBe(true)
   })
 })

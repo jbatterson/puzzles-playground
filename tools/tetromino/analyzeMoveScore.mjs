@@ -1,11 +1,11 @@
 /**
- * Weighted move score for Dung Beetle solutions.
+ * Weighted move score for Tumblebug solutions.
  *
  * Count only glyphs up to and including the last block push (UDLR).
  *   walk udlr = 1, ball NSWE = 3, block UDLR = 5
  *
  *   node tools/tetromino/analyzeMoveScore.mjs
- *   node tools/tetromino/analyzeMoveScore.mjs --out=tools/reports/dung-move-score.csv
+ *   node tools/tetromino/analyzeMoveScore.mjs --out=tools/reports/tumblebug-move-score.csv
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -24,13 +24,13 @@ const args = new Map(
 
 const outPath = path.resolve(
   repoRoot,
-  args.get('out') || 'tools/reports/dung-move-score.csv'
+  args.get('out') || 'tools/reports/tumblebug-move-score.csv'
 )
 
 const TIERS = ['tutorial', 'easy', 'medium', 'hard']
 
 const data = (
-  await import(pathToFileURL(path.join(repoRoot, 'puzzlegames/dungbeetle/puzzles.js')).href)
+  await import(pathToFileURL(path.join(repoRoot, 'puzzlegames/tumblebug/puzzles.js')).href)
 ).default
 
 const HEADER = [

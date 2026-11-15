@@ -11,7 +11,7 @@ const YMD_KEY = /^(\d{4})-(\d{2})-(\d{2})$/
 export const SUITE_COMPLETION_HEADLINES = Object.freeze({
   [GAME_KEYS.SUMTILES]: Object.freeze(['AWE-SUM!']),
   [GAME_KEYS.PRODUCTILES]: Object.freeze(['PRODUCTIVE!']),
-  [GAME_KEYS.DUNGBEETLE]: Object.freeze([
+  [GAME_KEYS.TUMBLEBUG]: Object.freeze([
     'You Dung Good!',
     "What's Done is Dung!",
     'Nicely Dung!',

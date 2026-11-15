@@ -74,7 +74,7 @@ function formatRolyPolyPuzzleForPuzzlesJs(puzzle) {
   return line
 }
 
-/** Dung Beetle / Scuttlebug — compact cell objects */
+/** Tumblebug / Scuttlebug — compact cell objects */
 function formatTetrominoPushPuzzleForPuzzlesJs(puzzle, { expectBall }) {
   if (!puzzle || typeof puzzle !== 'object') return null
   if (!puzzle.player || !puzzle.target) return null
@@ -144,7 +144,7 @@ export function formatCurateClipboard(
     case 'rolypoly':
       line2 = formatRolyPolyPuzzleForPuzzlesJs(puzzle)
       break
-    case 'dungbeetle':
+    case 'tumblebug':
       line2 = formatTetrominoPushPuzzleForPuzzlesJs(puzzle, { expectBall: true })
       break
     case 'scuttlebug':

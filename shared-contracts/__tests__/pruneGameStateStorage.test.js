@@ -18,7 +18,7 @@ describe('pruneGameStateStorage', () => {
   it('keeps today gameState and drops older dated ones', () => {
     expect(isStaleGameStateKey(`rolypoly:${TODAY}:0:gameState`, TODAY)).toBe(false)
     expect(isStaleGameStateKey(`rolypoly:${YESTERDAY}:1:gameState`, TODAY)).toBe(true)
-    expect(isStaleGameStateKey(`dungbeetle:${YESTERDAY}:2:gameState`, TODAY)).toBe(true)
+    expect(isStaleGameStateKey(`tumblebug:${YESTERDAY}:2:gameState`, TODAY)).toBe(true)
   })
 
   it('drops yesterday practice gameState but keeps practice for keepDateKey', () => {
@@ -36,7 +36,7 @@ describe('pruneGameStateStorage', () => {
   it('pruneStaleGameStateStorage removes only stale gameState keys', () => {
     localStorage.setItem(`rolypoly:${TODAY}:0:gameState`, '{"v":1}')
     localStorage.setItem(`rolypoly:${YESTERDAY}:0:gameState`, '{"v":1}')
-    localStorage.setItem(`dungbeetle:practice:${YESTERDAY}:1:gameState`, '{"v":1}')
+    localStorage.setItem(`tumblebug:practice:${YESTERDAY}:1:gameState`, '{"v":1}')
     localStorage.setItem('productiles:curate:0:gameState', '{"v":1}')
     localStorage.setItem(`rolypoly:${YESTERDAY}:0`, '2')
     localStorage.setItem(`rolypoly:${YESTERDAY}:0:moves`, '8')
@@ -46,7 +46,7 @@ describe('pruneGameStateStorage', () => {
     expect(removed).toBe(2)
     expect(localStorage.getItem(`rolypoly:${TODAY}:0:gameState`)).toBe('{"v":1}')
     expect(localStorage.getItem(`rolypoly:${YESTERDAY}:0:gameState`)).toBeNull()
-    expect(localStorage.getItem(`dungbeetle:practice:${YESTERDAY}:1:gameState`)).toBeNull()
+    expect(localStorage.getItem(`tumblebug:practice:${YESTERDAY}:1:gameState`)).toBeNull()
     expect(localStorage.getItem('productiles:curate:0:gameState')).toBe('{"v":1}')
     expect(localStorage.getItem(`rolypoly:${YESTERDAY}:0`)).toBe('2')
     expect(localStorage.getItem(`rolypoly:${YESTERDAY}:0:moves`)).toBe('8')

@@ -13,13 +13,13 @@ const DIRS4 = [
   [0, 1],
 ]
 
-function walkReachable(state, dungMode) {
+function walkReachable(state, ballMode) {
   const size = state.size
   const blocked = new Set()
   for (const p of state.pieces) {
     for (const c of p.cells) blocked.add(`${c.r},${c.c}`)
   }
-  if (dungMode && state.ball) blocked.add(`${state.ball.r},${state.ball.c}`)
+  if (ballMode && state.ball) blocked.add(`${state.ball.r},${state.ball.c}`)
   const start = `${state.player.r},${state.player.c}`
   const seen = new Set([start])
   const q = [{ r: state.player.r, c: state.player.c }]
@@ -39,14 +39,14 @@ function walkReachable(state, dungMode) {
 }
 
 /** Distinct piece indices pushable from the beetle's current walk region. */
-export function pushablePieces(state, dungMode, engine) {
+export function pushablePieces(state, ballMode, engine) {
   const size = state.size
-  const region = walkReachable(state, dungMode)
+  const region = walkReachable(state, ballMode)
   const out = new Set()
   for (let i = 0; i < state.pieces.length; i++) {
     for (const [dr, dc] of DIRS4) {
       if (!engine.canMovePieceIn(state.pieces, i, dr, dc, size)) continue
-      if (dungMode && state.ball) {
+      if (ballMode && state.ball) {
         let hitsBall = false
         for (const cell of state.pieces[i].cells) {
           if (cell.r + dr === state.ball.r && cell.c + dc === state.ball.c) {
@@ -106,13 +106,13 @@ function branchScore(open, earlyOpts) {
  * Replay solution; record pushable-piece counts before each tetromino push.
  * @param {{ earlyK?: number }} [opts]
  */
-export function analyzePuzzle(engine, raw, dungMode, opts = {}) {
+export function analyzePuzzle(engine, raw, ballMode, opts = {}) {
   const earlyK = opts.earlyK ?? 5
-  const puzzle = engine.normalizePuzzleInput(raw, dungMode)
+  const puzzle = engine.normalizePuzzleInput(raw, ballMode)
   let state = engine.initPlayState(puzzle)
   const solution = typeof raw.solution === 'string' ? raw.solution : ''
 
-  const openAtStart = pushablePieces(state, dungMode, engine).size
+  const openAtStart = pushablePieces(state, ballMode, engine).size
   const optsFull = []
   const blockRev = makeReversalTracker()
   const ballRev = makeReversalTracker()
@@ -124,7 +124,7 @@ export function analyzePuzzle(engine, raw, dungMode, opts = {}) {
     if (!dir) return { ok: false, why: `bad character "${ch}"` }
 
     const ballBefore =
-      dungMode && state.ball ? { r: state.ball.r, c: state.ball.c } : null
+      ballMode && state.ball ? { r: state.ball.r, c: state.ball.c } : null
     const hitBefore = engine.pieceAtIn(
       state.pieces,
       state.player.r + dir.dr,
@@ -135,11 +135,11 @@ export function analyzePuzzle(engine, raw, dungMode, opts = {}) {
     if (!move.ok) return { ok: false, why: `illegal move at "${ch}"` }
 
     if (move.pushedTetromino) {
-      optsFull.push(pushablePieces(state, dungMode, engine).size)
+      optsFull.push(pushablePieces(state, ballMode, engine).size)
       if (hitBefore >= 0) blockRev.note(hitBefore, dir.dr, dir.dc)
       pushes++
     } else if (
-      dungMode &&
+      ballMode &&
       ballBefore &&
       move.state.ball &&
       (move.state.ball.r !== ballBefore.r || move.state.ball.c !== ballBefore.c)
@@ -175,7 +175,7 @@ export function analyzePuzzle(engine, raw, dungMode, opts = {}) {
     meanEarly,
     branchScore: branchScore(open, earlyOpts),
     blockReversals: blockRev.count,
-    ballReversals: dungMode ? ballRev.count : '',
+    ballReversals: ballMode ? ballRev.count : '',
     optsEarly: earlyOpts.join(';'),
     optsFull: optsFull.join(';'),
     optsFullArr: optsFull,

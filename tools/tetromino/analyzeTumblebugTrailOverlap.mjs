@@ -1,15 +1,15 @@
 /**
- * Dung Beetle trail / overlap near-dupes (Scuttle-style), including ball path.
+ * Tumblebug trail / overlap near-dupes (Scuttle-style), including ball path.
  *
  * Modes (--mode=):
  *   cells   — moved pieces start→end + ball start (D4); scenery ignored
  *   trail   — full per-mover cell trails + ball cell trail (exact D4 match)
  *   overlap — trail containment under D4; ball trail must also nest
  *
- *   node tools/tetromino/analyzeDungTrailOverlap.mjs
- *   node tools/tetromino/analyzeDungTrailOverlap.mjs --mode=trail
- *   node tools/tetromino/analyzeDungTrailOverlap.mjs --mode=overlap
- *   node tools/tetromino/analyzeDungTrailOverlap.mjs --mode=overlap --min-shared-pushes=2
+ *   node tools/tetromino/analyzeTumblebugTrailOverlap.mjs
+ *   node tools/tetromino/analyzeTumblebugTrailOverlap.mjs --mode=trail
+ *   node tools/tetromino/analyzeTumblebugTrailOverlap.mjs --mode=overlap
+ *   node tools/tetromino/analyzeTumblebugTrailOverlap.mjs --mode=overlap --min-shared-pushes=2
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -36,10 +36,10 @@ if (!['cells', 'trail', 'overlap'].includes(mode)) {
 
 const defaultOut =
   mode === 'cells'
-    ? 'tools/reports/dung-moving-core-cells.csv'
+    ? 'tools/reports/tumblebug-moving-core-cells.csv'
     : mode === 'trail'
-      ? 'tools/reports/dung-trail-dupes.csv'
-      : 'tools/reports/dung-trail-overlap.csv'
+      ? 'tools/reports/tumblebug-trail-dupes.csv'
+      : 'tools/reports/tumblebug-trail-overlap.csv'
 
 const outPath = path.resolve(repoRoot, args.get('out') || defaultOut)
 const minSharedPushes = args.has('min-shared-pushes')
@@ -52,13 +52,13 @@ const minOverlapRatio = args.has('min-overlap-ratio')
 const TIERS = ['tutorial', 'easy', 'medium', 'hard']
 
 const engine = await import(
-  pathToFileURL(path.join(repoRoot, 'puzzlegames/dungbeetle/engine.js')).href
+  pathToFileURL(path.join(repoRoot, 'puzzlegames/tumblebug/engine.js')).href
 )
 const { normalizePuzzleInput, initPlayState, tryMove, checkWon, pieceAtIn } = engine
 
 const data = (
   await import(
-    pathToFileURL(path.join(repoRoot, 'puzzlegames/dungbeetle/puzzles.js')).href +
+    pathToFileURL(path.join(repoRoot, 'puzzlegames/tumblebug/puzzles.js')).href +
       `?t=${Date.now()}`
   )
 ).default

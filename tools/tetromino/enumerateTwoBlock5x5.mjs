@@ -1,5 +1,5 @@
 /**
- * Enumerate 5×5 two-tetromino Dung Beetle puzzles with pushes+ball ≥ 7 and pushes ≥ 3.
+ * Enumerate 5×5 two-tetromino Tumblebug puzzles with pushes+ball ≥ 7 and pushes ≥ 3.
  *
  * Search grid: every unordered piece pair × bands
  *   (block≥6,ball≥1), (5,2), (4,3), (3,4)
@@ -24,7 +24,7 @@ import {
 } from './pushEngine.mjs'
 
 const repoRoot = path.resolve(import.meta.dirname, '..', '..')
-const puzzlesAbs = path.join(repoRoot, 'puzzlegames/dungbeetle/puzzles.js')
+const puzzlesAbs = path.join(repoRoot, 'puzzlegames/tumblebug/puzzles.js')
 const progressAbs = path.join(repoRoot, 'tools/reports/enumerate-5x5-2block-progress.json')
 
 const args = new Map(
@@ -66,7 +66,7 @@ for (let i = 0; i < PIECE_TYPES.length; i++) {
 }
 
 const engine = await import(
-  pathToFileURL(path.join(repoRoot, 'puzzlegames/dungbeetle/engine.js')).href
+  pathToFileURL(path.join(repoRoot, 'puzzlegames/tumblebug/engine.js')).href
 )
 const { normalizePuzzleInput, initPlayState, tryMove, checkWon } = engine
 
@@ -202,7 +202,7 @@ function formatPuzzle(raw) {
 
 function writePuzzles(data) {
   const header = `/**
- * Dung Beetle daily tiers + tutorial.
+ * Tumblebug daily tiers + tutorial.
  *
  * Difficulty bands (approximate): easy lower pushes, medium mid, hard higher.
  * Layouts deduped across tiers.
@@ -210,7 +210,7 @@ function writePuzzles(data) {
  * Official \`solution\` is min tetromino pushes, then min total glyphs, then lex — see
  * tools/tetromino/canonicalizeTetrominoSolutions.mjs / analyzeCanonicalTetrominoSolution.
  * \`solns\` = distinct per-piece trajectories among min-push solutions (free ball routing ignored).
- * Refresh: npm run canonicalize:tetromino -- --mode=dung --write (skips rows that already have solns).
+ * Refresh: npm run canonicalize:tetromino -- --mode=tumblebug --write (skips rows that already have solns).
  * Optional \`note\` on a row is a curator flag (preserved by dedupe/canonicalize).
  */
 export default {
@@ -327,7 +327,7 @@ function loadSeenFingerprints(data) {
 function canonicalizeRaw(raw) {
   const puzzle = normalizePuzzleInput(raw, true)
   const result = analyzeCanonicalTetrominoSolution(puzzle, {
-    dungMode: true,
+    ballMode: true,
     maxStates: MAX_STATES,
     timeBudgetMs: CANON_MS,
   })
@@ -472,7 +472,7 @@ for (const cell of cells) {
     const candidate = generateByReversePushes({
       size: 5,
       counts,
-      dungMode: true,
+      ballMode: true,
       reversePushes: Math.min(chainCeiling, chainBase + Math.floor(rng() * 5)),
       minMoved: 2,
       ballPulls,
@@ -492,7 +492,7 @@ for (const cell of cells) {
     cellSeen.add(fp)
 
     const result = solvePushPuzzle(candidate, {
-      dungMode: true,
+      ballMode: true,
       maxStates: MAX_STATES,
       timeBudgetMs: VERIFY_MS,
     })

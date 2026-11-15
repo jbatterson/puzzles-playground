@@ -1,5 +1,5 @@
 /**
- * Optional 4th “bonus” daily slot for Roly Poly / Dung Beetle.
+ * Optional 4th “bonus” daily slot for Roly Poly / Tumblebug.
  * Offered on Sundays only. Unlock requires stars (storage `'2'`) on Easy, Med,
  * and Hard — ignores dashboard tier prefs.
  */
@@ -11,7 +11,7 @@ import { weekdayIndexSun0 } from './suiteCompletionHeadlines.js'
 /** Daily puzzle index for the bonus slot (Easy=0 … Hard=2, Bonus=3). */
 export const BONUS_SLOT = 3
 
-const BONUS_GAME_KEY_SET = new Set([GAME_KEYS.ROLYPOLY, GAME_KEYS.DUNGBEETLE])
+const BONUS_GAME_KEY_SET = new Set([GAME_KEYS.ROLYPOLY, GAME_KEYS.TUMBLEBUG])
 
 /** Games that can offer a daily bonus puzzle. */
 export function hasBonusPuzzleSupport(gameKey) {

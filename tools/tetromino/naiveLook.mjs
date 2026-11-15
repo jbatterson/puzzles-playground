@@ -1,5 +1,5 @@
 /**
- * Naive "how solved does this board look?" score for Dung Beetle.
+ * Naive "how solved does this board look?" score for Tumblebug.
  *
  *   h = 100*(1-reachBall) + 10*(1-clear) + (clear ? ballDist : softDist)
  *
@@ -249,7 +249,7 @@ export function computeNaiveLook(state, opts = {}) {
 
 /**
  * Replay solution; record naive-look after start and each tetromino push.
- * @param {object} engine dungbeetle/engine.js module
+ * @param {object} engine tumblebug/engine.js module
  * @param {object} raw puzzle row
  */
 export function traceNaiveLook(engine, raw, opts = {}) {

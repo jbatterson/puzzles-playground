@@ -1,5 +1,5 @@
 /**
- * One-shot: dedupe dungbeetle/puzzles.js by normalized layout fingerprint.
+ * One-shot: dedupe tumblebug/puzzles.js by normalized layout fingerprint.
  * Keeps the first occurrence across tutorial → easy → medium → hard.
  */
 import fs from 'node:fs'
@@ -7,10 +7,10 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const root = path.resolve(import.meta.dirname, '..', '..')
-const abs = path.join(root, 'puzzlegames/dungbeetle/puzzles.js')
+const abs = path.join(root, 'puzzlegames/tumblebug/puzzles.js')
 const { default: data } = await import(pathToFileURL(abs).href + `?t=${Date.now()}`)
 const { normalizePuzzleInput } = await import(
-  pathToFileURL(path.join(root, 'puzzlegames/dungbeetle/engine.js')).href
+  pathToFileURL(path.join(root, 'puzzlegames/tumblebug/engine.js')).href
 )
 
 function fingerprint(raw) {
@@ -107,7 +107,7 @@ for (const tier of TIERS) {
 }
 
 const header = `/**
- * Dung Beetle daily tiers + tutorial.
+ * Tumblebug daily tiers + tutorial.
  *
  * Difficulty bands (approximate): easy lower pushes, medium mid, hard higher.
  * Layouts deduped across tiers.
@@ -115,7 +115,7 @@ const header = `/**
  * Official \`solution\` is min tetromino pushes, then min total glyphs, then lex — see
  * tools/tetromino/canonicalizeTetrominoSolutions.mjs / analyzeCanonicalTetrominoSolution.
  * \`solns\` = distinct per-piece trajectories among min-push solutions (free ball routing ignored).
- * Refresh: npm run canonicalize:tetromino -- --mode=dung --write (skips rows that already have solns).
+ * Refresh: npm run canonicalize:tetromino -- --mode=tumblebug --write (skips rows that already have solns).
  */
 export default {
 `

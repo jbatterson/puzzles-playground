@@ -1,5 +1,5 @@
 import React from 'react'
-import { SVG_SCUTTLEBUG } from './dungBeetleSvg.js'
+import { SVG_SCUTTLEBUG } from './tumblebugSvg.js'
 
 const SIZED_BEETLE = SVG_SCUTTLEBUG.replace(
   /<svg\b/,

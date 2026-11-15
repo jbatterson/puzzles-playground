@@ -1,5 +1,5 @@
 /**
- * Trace naive-look h along Dung Beetle solutions.
+ * Trace naive-look h along Tumblebug solutions.
  *
  *   node tools/tetromino/traceNaiveLook.mjs
  *   node tools/tetromino/traceNaiveLook.mjs --tier=tutorial --index=0,1
@@ -30,10 +30,10 @@ const indexes = indexArg
   : null
 
 const engine = await import(
-  pathToFileURL(path.join(repoRoot, 'puzzlegames/dungbeetle/engine.js')).href
+  pathToFileURL(path.join(repoRoot, 'puzzlegames/tumblebug/engine.js')).href
 )
 const data = (
-  await import(pathToFileURL(path.join(repoRoot, 'puzzlegames/dungbeetle/puzzles.js')).href)
+  await import(pathToFileURL(path.join(repoRoot, 'puzzlegames/tumblebug/puzzles.js')).href)
 ).default
 
 const rows = data[tier] || []
@@ -44,7 +44,7 @@ if (!rows.length) {
 
 const pick = indexes ?? [...rows.keys()].slice(0, Math.min(5, rows.length))
 
-console.log(`dungbeetle / ${tier}  pieceCost=${pieceCost}`)
+console.log(`tumblebug / ${tier}  pieceCost=${pieceCost}`)
 console.log('h = 100*(1-reach) + 10*(1-clear) + (clear ? ballDist : softDist)\n')
 
 let failures = 0

@@ -5,7 +5,7 @@ const NAV = [
   { href: `${base}puzzlegames/sumtiles/`, icon: '⬛', title: 'Sum Tiles' },
   { href: `${base}puzzlegames/productiles/`, icon: '➗', title: 'Productiles' },
   { href: `${base}puzzlegames/rolypoly/`, icon: '🐛', title: 'Roly Poly' },
-  { href: `${base}puzzlegames/dungbeetle/`, icon: '🪲', title: 'Dung Beetle' },
+  { href: `${base}puzzlegames/tumblebug/`, icon: '🪲', title: 'Tumblebug' },
   { href: `${base}puzzlegames/scuttlebug/`, icon: '🐞', title: 'Scuttlebug' },
 ]
 

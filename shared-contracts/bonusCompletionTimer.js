@@ -1,5 +1,5 @@
 /**
- * Separate active-time timer for the bonus daily slot (Roly / Dung).
+ * Separate active-time timer for the bonus daily slot (Roly / Tumblebug).
  * Same attend/focus banking model as the suite timer; never merges into suiteElapsedMs.
  */
 

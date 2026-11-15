@@ -121,7 +121,7 @@ export function computeSimpleGameStats(gameKey) {
   }
   if (
     gameKey === GAME_KEYS.ROLYPOLY ||
-    gameKey === GAME_KEYS.DUNGBEETLE ||
+    gameKey === GAME_KEYS.TUMBLEBUG ||
     gameKey === GAME_KEYS.SCUTTLEBUG
   ) {
     const { played, stars } = aggregateMultiGameFromStorage(gameKey)

@@ -37,8 +37,8 @@ const GAMES = [
     keys: ['balls', 'targets', 'blocks'],
   },
   {
-    id: 'dungbeetle',
-    rel: 'puzzlegames/dungbeetle/puzzles.js',
+    id: 'tumblebug',
+    rel: 'puzzlegames/tumblebug/puzzles.js',
     tiers: ['tutorial', 'easy', 'medium', 'hard'],
     keys: ['pieces', 'player', 'ball', ['target', 'hole']],
   },
@@ -133,7 +133,7 @@ function validateGame(game, data, errors) {
           )
         }
       }
-      if (game.id === 'dungbeetle' || game.id === 'scuttlebug') {
+      if (game.id === 'tumblebug' || game.id === 'scuttlebug') {
         const sz = puzzle.size != null ? Number(puzzle.size) : 7
         /** Cells are written as `[r, c]` by the finder and `{ r, c }` by hand. */
         const cellInRange = (value) => {
@@ -169,7 +169,7 @@ function validateGame(game, data, errors) {
           `${game.id}: tier "${tier}" puzzle[${i}] needs pieces`,
           errors
         )
-        if (game.id === 'dungbeetle') {
+        if (game.id === 'tumblebug') {
           assert(
             cellInRange(puzzle.ball),
             `${game.id}: tier "${tier}" puzzle[${i}] needs an in-bounds ball`,

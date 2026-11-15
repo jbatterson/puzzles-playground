@@ -1,5 +1,5 @@
 /**
- * For each Dung Beetle / Scuttlebug puzzle missing `solns`:
+ * For each Tumblebug / Scuttlebug puzzle missing `solns`:
  *   - recompute official `solution` (min tetromino pushes, then min glyph length, then lex)
  *   - set `solns` = distinct per-piece (+ ball) trajectories among min-push solutions
  *   - refresh `ballPushes` / `blocksMoved` from the chosen path
@@ -7,8 +7,8 @@
  * Puzzles that already have a finite `solns` are skipped (resume-friendly).
  * With `--write`, rewrites puzzles.js after each newly completed puzzle.
  *
- *   node tools/tetromino/canonicalizeTetrominoSolutions.mjs --mode=dung
- *   node tools/tetromino/canonicalizeTetrominoSolutions.mjs --mode=dung --write
+ *   node tools/tetromino/canonicalizeTetrominoSolutions.mjs --mode=tumblebug
+ *   node tools/tetromino/canonicalizeTetrominoSolutions.mjs --mode=tumblebug --write
  *   node tools/tetromino/canonicalizeTetrominoSolutions.mjs --mode=scuttle --write
  */
 import fs from 'node:fs'
@@ -30,8 +30,8 @@ const args = new Map(
 )
 
 const mode = args.get('mode')
-if (mode !== 'dung' && mode !== 'scuttle') {
-  console.error('Required: --mode=dung or --mode=scuttle')
+if (mode !== 'tumblebug' && mode !== 'scuttle') {
+  console.error('Required: --mode=tumblebug or --mode=scuttle')
   process.exit(2)
 }
 
@@ -39,12 +39,12 @@ const maxStates = args.has('max-states') ? Number(args.get('max-states')) : 2_00
 const maxPaths = args.has('max-paths') ? Number(args.get('max-paths')) : 5_000_000
 const timeBudgetMs = args.has('budget-ms') ? Number(args.get('budget-ms')) : 120_000
 
-const dungMode = mode === 'dung'
-const slug = dungMode ? 'dungbeetle' : 'scuttlebug'
+const ballMode = mode === 'tumblebug'
+const slug = ballMode ? 'tumblebug' : 'scuttlebug'
 const TIERS = ['tutorial', 'easy', 'medium', 'hard']
 
-const DUNG_HEADER = `/**
- * Dung Beetle daily tiers + tutorial.
+const TUMBLEBUG_HEADER = `/**
+ * Tumblebug daily tiers + tutorial.
  *
  * Difficulty bands (approximate): easy lower pushes, medium mid, hard higher.
  * Layouts deduped across tiers.
@@ -52,7 +52,7 @@ const DUNG_HEADER = `/**
  * Official \`solution\` is min tetromino pushes, then min total glyphs, then lex — see
  * tools/tetromino/canonicalizeTetrominoSolutions.mjs / analyzeCanonicalTetrominoSolution.
  * \`solns\` = distinct per-piece trajectories among min-push solutions (free ball routing ignored).
- * Refresh: npm run canonicalize:tetromino -- --mode=dung --write (skips rows that already have solns).
+ * Refresh: npm run canonicalize:tetromino -- --mode=tumblebug --write (skips rows that already have solns).
  */
 export default {
 `
@@ -76,7 +76,7 @@ function cellPair(v) {
   return `[${v.r},${v.c}]`
 }
 
-function formatDungPuzzle(raw, normalizePuzzleInput) {
+function formatTumblebugPuzzle(raw, normalizePuzzleInput) {
   const p = normalizePuzzleInput(raw, true)
   let piecesPart
   if (raw.pieces && !Array.isArray(raw.pieces)) {
@@ -141,8 +141,8 @@ function formatScuttlePuzzle(raw, normalizePuzzleInput) {
 }
 
 function writeLedger(abs, next, normalizePuzzleInput) {
-  const format = dungMode ? formatDungPuzzle : formatScuttlePuzzle
-  const header = dungMode ? DUNG_HEADER : SCUTTLE_HEADER
+  const format = ballMode ? formatTumblebugPuzzle : formatScuttlePuzzle
+  const header = ballMode ? TUMBLEBUG_HEADER : SCUTTLE_HEADER
   const body = TIERS.map((tier) => {
     const lines = (next[tier] || []).map((raw) => format(raw, normalizePuzzleInput)).join('\n')
     return `  ${tier}: [\n${lines}\n  ],`
@@ -178,9 +178,9 @@ for (const tier of TIERS) {
       continue
     }
     checked++
-    const puzzle = normalizePuzzleInput(raw, dungMode)
+    const puzzle = normalizePuzzleInput(raw, ballMode)
     const analysis = analyzeCanonicalTetrominoSolution(puzzle, {
-      dungMode,
+      ballMode,
       maxStates,
       maxPaths,
       timeBudgetMs,
@@ -207,7 +207,7 @@ for (const tier of TIERS) {
       solns: analysis.solns,
       solution: analysis.solution,
     }
-    if (dungMode) updatedRow.ballPushes = analysis.ballPushes
+    if (ballMode) updatedRow.ballPushes = analysis.ballPushes
     list[i] = updatedRow
     updated++
 

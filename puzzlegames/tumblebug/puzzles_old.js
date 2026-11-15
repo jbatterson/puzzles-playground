@@ -1,5 +1,5 @@
 /**
- * Dung Beetle daily tiers + tutorial.
+ * Tumblebug daily tiers + tutorial.
  *
  * Difficulty bands (approximate): easy lower pushes, medium mid, hard higher.
  * Layouts deduped across tiers.
@@ -7,7 +7,7 @@
  * Official `solution` is min tetromino pushes, then min total glyphs, then lex — see
  * tools/tetromino/canonicalizeTetrominoSolutions.mjs / analyzeCanonicalTetrominoSolution.
  * `solns` = distinct per-piece trajectories among min-push solutions (free ball routing ignored).
- * Refresh: npm run canonicalize:tetromino -- --mode=dung --write (skips rows that already have solns).
+ * Refresh: npm run canonicalize:tetromino -- --mode=tumblebug --write (skips rows that already have solns).
  */
 export default {
   tutorial: [

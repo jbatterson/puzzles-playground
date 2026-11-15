@@ -1,14 +1,14 @@
 /**
- * Recase every Dung Beetle / Scuttlebug `solution` string (capitals = pushing):
+ * Recase every Tumblebug / Scuttlebug `solution` string (capitals = pushing):
  *   UDLR = tetromino push (par)
  *   udlr = beetle walk
- *   NSWE = ball roll (N↑ S↓ W← E→; dung only)
+ *   NSWE = ball roll (N↑ S↓ W← E→; ball only)
  *
  * Does not re-solve: replays the stored path through the game engine and rewrites glyphs.
  *
  *   node tools/tetromino/annotateTetrominoSolutions.mjs
  *   node tools/tetromino/annotateTetrominoSolutions.mjs --write
- *   node tools/tetromino/annotateTetrominoSolutions.mjs --mode=dung --write
+ *   node tools/tetromino/annotateTetrominoSolutions.mjs --mode=tumblebug --write
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -27,7 +27,7 @@ const args = new Map(
       return eq === -1 ? [a.slice(2), 'true'] : [a.slice(2, eq), a.slice(eq + 1)]
     })
 )
-const modes = args.has('mode') ? [args.get('mode')] : ['dung', 'scuttle']
+const modes = args.has('mode') ? [args.get('mode')] : ['tumblebug', 'scuttle']
 const TIERS = ['tutorial', 'easy', 'medium', 'hard']
 
 function encodeFromDir(dir, kind) {
@@ -40,7 +40,7 @@ function encodeFromDir(dir, kind) {
  * Replay and annotate. Legacy all-caps and already-annotated paths both work.
  * @returns {{ ok: true, solution: string, pushes: number } | { ok: false, why: string }}
  */
-function annotateSolution(engine, puzzle, solution, dungMode) {
+function annotateSolution(engine, puzzle, solution, ballMode) {
   if (typeof solution !== 'string' || !solution.length) {
     return { ok: false, why: 'missing solution' }
   }
@@ -53,7 +53,7 @@ function annotateSolution(engine, puzzle, solution, dungMode) {
     const dir = dirFromSolutionChar(ch)
     if (!dir) return { ok: false, why: `bad character "${ch}"` }
 
-    const ballBefore = dungMode && state.ball ? `${state.ball.r},${state.ball.c}` : null
+    const ballBefore = ballMode && state.ball ? `${state.ball.r},${state.ball.c}` : null
     const move = engine.tryMove(state, dir.dr, dir.dc)
     if (!move.ok) return { ok: false, why: `illegal move at "${ch}"` }
     state = move.state
@@ -62,7 +62,7 @@ function annotateSolution(engine, puzzle, solution, dungMode) {
     if (move.pushedTetromino) {
       kind = 'push'
       pushes++
-    } else if (dungMode && state.ball && `${state.ball.r},${state.ball.c}` !== ballBefore) {
+    } else if (ballMode && state.ball && `${state.ball.r},${state.ball.c}` !== ballBefore) {
       kind = 'ball'
     }
     out += encodeFromDir(dir, kind)
@@ -82,7 +82,7 @@ function cellPair(v) {
   return `[${v.r},${v.c}]`
 }
 
-function formatDungPuzzle(raw, normalizePuzzleInput) {
+function formatTumblebugPuzzle(raw, normalizePuzzleInput) {
   const p = normalizePuzzleInput(raw, true)
   let piecesPart
   if (raw.pieces && !Array.isArray(raw.pieces)) {
@@ -146,8 +146,8 @@ function formatScuttlePuzzle(raw, normalizePuzzleInput) {
   return head + sol
 }
 
-const DUNG_HEADER = `/**
- * Dung Beetle daily tiers + tutorial.
+const TUMBLEBUG_HEADER = `/**
+ * Tumblebug daily tiers + tutorial.
  *
  * Difficulty bands (approximate): easy lower pushes, medium mid, hard higher.
  * Layouts deduped across tiers.
@@ -170,8 +170,8 @@ let failed = 0
 let checked = 0
 
 for (const mode of modes) {
-  const dungMode = mode === 'dung'
-  const slug = dungMode ? 'dungbeetle' : 'scuttlebug'
+  const ballMode = mode === 'tumblebug'
+  const slug = ballMode ? 'tumblebug' : 'scuttlebug'
   const abs = path.join(repoRoot, `puzzlegames/${slug}/puzzles.js`)
   const engine = await import(pathToFileURL(path.join(repoRoot, `puzzlegames/${slug}/engine.js`)).href)
   const { normalizePuzzleInput } = engine
@@ -185,14 +185,14 @@ for (const mode of modes) {
     next[tier] = []
     for (const [i, raw] of list.entries()) {
       checked++
-      const puzzle = normalizePuzzleInput(raw, dungMode)
+      const puzzle = normalizePuzzleInput(raw, ballMode)
       const label = `${tier}[${i}]`
       if (!raw.solution) {
         console.log(`  · ${label} no solution`)
         next[tier].push(raw)
         continue
       }
-      const annotated = annotateSolution(engine, puzzle, raw.solution, dungMode)
+      const annotated = annotateSolution(engine, puzzle, raw.solution, ballMode)
       if (!annotated.ok) {
         failed++
         console.log(`  ✗ ${label} ${annotated.why}`)
@@ -219,8 +219,8 @@ for (const mode of modes) {
   }
 
   if (write) {
-    const format = dungMode ? formatDungPuzzle : formatScuttlePuzzle
-    const header = dungMode ? DUNG_HEADER : SCUTTLE_HEADER
+    const format = ballMode ? formatTumblebugPuzzle : formatScuttlePuzzle
+    const header = ballMode ? TUMBLEBUG_HEADER : SCUTTLE_HEADER
     const body = TIERS.map((tier) => {
       const lines = next[tier].map((raw) => format(raw, normalizePuzzleInput)).join('\n')
       return `  ${tier}: [\n${lines}\n  ],`

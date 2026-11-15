@@ -9,7 +9,7 @@
     "canonicalize:rolypoly": "node --import ./tools/registerSharedContractsResolve.mjs tools/rolypoly/canonicalizeRolyPolySolutions.mjs",
     "dedupe:rolypoly": "node --import ./tools/registerSharedContractsResolve.mjs tools/rolypoly/dedupeRolyPolyPuzzles.mjs",
     "reorganize:rolypoly": "node --import ./tools/registerSharedContractsResolve.mjs tools/rolypoly/reorganizeRolyPolyPuzzles.mjs",
-    "find:dungbeetle": "node tools/tetromino/findTetrominoPuzzles.mjs --mode=dung",
+    "find:tumblebug": "node tools/tetromino/findTetrominoPuzzles.mjs --mode=tumblebug",
     "find:scuttlebug": "node tools/tetromino/findTetrominoPuzzles.mjs --mode=scuttle",
     "annotate:tetromino": "node tools/tetromino/annotateTetrominoSolutions.mjs",
     "canonicalize:tetromino": "node tools/tetromino/canonicalizeTetrominoSolutions.mjs",

@@ -1,11 +1,11 @@
 /**
- * Bulk puzzle generator for Dung Beetle (`--mode=dung`) and Scuttlebug (`--mode=scuttle`).
+ * Bulk puzzle generator for Tumblebug (`--mode=tumblebug`) and Scuttlebug (`--mode=scuttle`).
  *
  * Builds candidates by undoing pushes from a solved board, then verifies each one forward to
  * get the true push optimum. Ledger lines go to stdout, progress to stderr, so output can be
  * piped straight into a file and pasted into the game's puzzles.js.
  *
- *   node tools/tetromino/findTetrominoPuzzles.mjs --mode=dung --size=7 --count=20 \
+ *   node tools/tetromino/findTetrominoPuzzles.mjs --mode=tumblebug --size=7 --count=20 \
  *     --counts=1,1,1,1,1 --min-pushes=7 --max-pushes=14 --min-moved=3 --max-moves=40
  */
 import fs from 'node:fs'
@@ -34,8 +34,8 @@ const args = new Map(
 const num = (key, fallback) => (args.has(key) ? Number(args.get(key)) : fallback)
 const str = (key, fallback) => (args.has(key) ? args.get(key) : fallback)
 
-const mode = str('mode', 'dung')
-const dungMode = mode === 'dung'
+const mode = str('mode', 'tumblebug')
+const ballMode = mode === 'tumblebug'
 const size = num('size', 7)
 const wanted = num('count', 10)
 const minPushes = num('min-pushes', 7)
@@ -70,7 +70,7 @@ const log = (msg) => {
 /* ── Preflight: refuse requests the board cannot satisfy ────────────────────── */
 
 const problems = []
-if (!['dung', 'scuttle'].includes(mode)) problems.push(`--mode must be dung or scuttle`)
+if (!['tumblebug', 'scuttle'].includes(mode)) problems.push(`--mode must be tumblebug or scuttle`)
 if (size < 4 || size > 8) problems.push('--size must be 4..8')
 if (pieceTotal < 1) problems.push('--counts must include at least one piece')
 if (minMoved > pieceTotal) {
@@ -86,7 +86,7 @@ if (maxMoves < minPushes) {
 }
 
 const freeCells = size * size - pieceTotal * 4
-if (freeCells < (dungMode ? 2 : 1)) {
+if (freeCells < (ballMode ? 2 : 1)) {
   problems.push(`${pieceTotal} pieces leave only ${freeCells} free cell(s) on a ${size}x${size} board`)
 }
 if (freeCells < pieceTotal) {
@@ -94,7 +94,7 @@ if (freeCells < pieceTotal) {
     `${pieceTotal} pieces on a ${size}x${size} board leave ${freeCells} free cell(s) - pieces will rarely have room to move`
   )
 }
-if (!dungMode && minBallPushes > 0) problems.push('--min-ball-pushes only applies to --mode=dung')
+if (!ballMode && minBallPushes > 0) problems.push('--min-ball-pushes only applies to --mode=tumblebug')
 
 if (problems.length) {
   problems.forEach((p) => process.stderr.write(`Impossible request: ${p}\n`))
@@ -120,18 +120,18 @@ const fingerprint = (puzzle) =>
   })
 
 const seenFingerprints = new Set()
-const existingRel = str('dedupe-against', `puzzlegames/${dungMode ? 'dungbeetle' : 'scuttlebug'}/puzzles.js`)
+const existingRel = str('dedupe-against', `puzzlegames/${ballMode ? 'tumblebug' : 'scuttlebug'}/puzzles.js`)
 if (existingRel !== 'none') {
   const abs = path.join(repoRoot, existingRel)
   if (fs.existsSync(abs)) {
     const { default: data } = await import(pathToFileURL(abs).href)
     const { normalizePuzzleInput } = await import(
-      pathToFileURL(path.join(repoRoot, `puzzlegames/${dungMode ? 'dungbeetle' : 'scuttlebug'}/engine.js`)).href
+      pathToFileURL(path.join(repoRoot, `puzzlegames/${ballMode ? 'tumblebug' : 'scuttlebug'}/engine.js`)).href
     )
     let loaded = 0
     for (const tier of ['tutorial', 'easy', 'medium', 'hard']) {
       for (const raw of data[tier] || []) {
-        seenFingerprints.add(fingerprint(normalizePuzzleInput(raw, dungMode)))
+        seenFingerprints.add(fingerprint(normalizePuzzleInput(raw, ballMode)))
         loaded++
       }
     }
@@ -152,7 +152,7 @@ const CHAIN_SPREAD = 4
 const chainCeiling = minPushes + 8
 // The ball rolls for free, so pushes are only ever needed to clear its path. Retreating the
 // ball a long way in reverse is what forces the forward solution to open real corridors.
-const ballPulls = dungMode ? num('ball-pulls', 2 * minPushes) : 0
+const ballPulls = ballMode ? num('ball-pulls', 2 * minPushes) : 0
 let lastTuned = 0
 let tunedBelow = 0
 let tunedAbove = 0
@@ -191,7 +191,7 @@ while (keepers.length < wanted && tally.attempts < attemptCap) {
   const candidate = generateByReversePushes({
     size,
     counts,
-    dungMode,
+    ballMode,
     reversePushes: Math.min(chainCeiling, chainBase + Math.floor(rng() * (CHAIN_SPREAD + 1))),
     minMoved,
     ballPulls,
@@ -210,7 +210,7 @@ while (keepers.length < wanted && tally.attempts < attemptCap) {
   }
   seenFingerprints.add(fp)
 
-  const result = solvePushPuzzle(candidate, { dungMode, maxStates, timeBudgetMs })
+  const result = solvePushPuzzle(candidate, { ballMode, maxStates, timeBudgetMs })
 
   if (result.solvable) {
     pushHistogram.set(result.pushes, (pushHistogram.get(result.pushes) || 0) + 1)
@@ -221,7 +221,7 @@ while (keepers.length < wanted && tally.attempts < attemptCap) {
   else if (result.pushes < minPushes) tally.belowBand++
   else if (result.pushes > maxPushes) tally.aboveBand++
   else if (result.blocksMoved < minMoved) tally.tooFewMoved++
-  else if (dungMode && (result.ballPushes < minBallPushes || result.ballPushes > maxBallPushes)) {
+  else if (ballMode && (result.ballPushes < minBallPushes || result.ballPushes > maxBallPushes)) {
     tally.ballBand++
   } else if (!result.solution) {
     tally.unsolvable++
@@ -230,10 +230,10 @@ while (keepers.length < wanted && tally.attempts < attemptCap) {
   } else {
     tally.kept++
     keepers.push({ candidate, result })
-    process.stdout.write(formatLedgerLine(candidate, result, dungMode) + '\n')
+    process.stdout.write(formatLedgerLine(candidate, result, ballMode) + '\n')
     log(
       `  kept ${keepers.length}/${wanted}: ${result.pushes} pushes, ${result.blocksMoved} moved` +
-        (dungMode ? `, ${result.ballPushes} ball` : '') +
+        (ballMode ? `, ${result.ballPushes} ball` : '') +
         `, ${result.solution.length} moves, ${result.statesExplored} states`
     )
   }

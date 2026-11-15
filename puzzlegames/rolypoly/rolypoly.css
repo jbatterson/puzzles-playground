@@ -1,0 +1,78 @@
+.rolypoly-game {
+  --rolypoly-black: #000000;
+  --rolypoly-green: #16a34a;
+  font-family: Outfit, system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  touch-action: manipulation;
+}
+.rolypoly-game .game-stage {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 10px 0;
+  flex-grow: 1;
+  flex-shrink: 1;
+  min-height: 0;
+}
+.rolypoly-game #rolypoly-canvas-wrap {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  position: relative;
+  margin: 0 auto;
+  background: #fff;
+  border: 2px solid #0a0a0a;
+  min-width: 280px;
+  touch-action: none;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+/* iOS paints tap highlight on the hit target; grid cells were the target. Pass touches
+   through to #rolypoly-canvas-wrap (pointer handlers stay on the wrap). */
+.rolypoly-game .grid-overlay,
+.rolypoly-game .grid-line {
+  pointer-events: none;
+}
+.rolypoly-game .grid-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  width: 100%;
+  height: 100%;
+}
+.rolypoly-game .grid-line {
+  border: 1px solid rgba(0,0,0,0.1);
+  box-sizing: border-box;
+  position: relative;
+}
+.rolypoly-game .grid-line.target { background: #ffea80; }
+.rolypoly-game .grid-line.block { background: var(--rolypoly-black); }
+.rolypoly-game .ball-layer {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  will-change: left, top;
+  transition: left 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    top 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.rolypoly-game .bug-svg {
+  width: 92%;
+  height: 92%;
+  display: block;
+}
+@keyframes rolypoly-rollFlip {
+  0%, 49%   { transform: scaleY(1); }
+  50%, 100% { transform: scaleY(-1); }
+}
+@keyframes rolypoly-rollFlipLR {
+  0%, 49%   { transform: rotate(90deg) scaleY(1); }
+  50%, 100% { transform: rotate(90deg) scaleY(-1); }
+}
+.rolypoly-game .bug-svg.rolling-ud { animation: rolypoly-rollFlip   0.18s steps(1) infinite; }
+.rolypoly-game .bug-svg.rolling-lr { animation: rolypoly-rollFlipLR 0.18s steps(1) infinite; }
+.rolypoly-game .stats-num.at-par { color: var(--rolypoly-green); }

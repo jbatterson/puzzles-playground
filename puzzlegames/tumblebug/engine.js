@@ -1,4 +1,4 @@
-/** Pure Dung Beetle game logic (no React / DOM). */
+/** Pure Tumblebug game logic (no React / DOM). */
 
 export const DEFAULT_SIZE = 7
 
@@ -88,7 +88,7 @@ export function clone(x) {
 /**
  * Normalize finder / curated puzzle shapes into playable form.
  * @param {unknown} raw
- * @param {boolean} expectBall — true for dung mode (requires ball)
+ * @param {boolean} expectBall — true for ball mode (requires ball)
  */
 export function normalizePuzzleInput(raw, expectBall) {
   const p = clone(raw)
@@ -296,7 +296,7 @@ export function tryMove(state, dr, dc) {
   return { ok: true, state: next, pushedTetromino }
 }
 
-/** Win when the dung ball rests on the hole/target. */
+/** Win when the ball rests on the hole/target. */
 export function checkWon(state) {
   if (!state?.ball || !state?.target) return false
   return state.ball.r === state.target.r && state.ball.c === state.target.c

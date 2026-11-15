@@ -130,9 +130,9 @@ describe('buildAllHubSharePlaintext', () => {
     localStorage.setItem(`rolypoly:${DATE}:2:moves`, '17')
     localStorage.setItem(suiteElapsedKey('rolypoly', DATE), String(88000))
 
-    localStorage.setItem(`dungbeetle:${DATE}:0`, '1')
-    localStorage.setItem(`dungbeetle:${DATE}:0:moves`, '6')
-    localStorage.setItem(suiteElapsedKey('dungbeetle', DATE), String(21000))
+    localStorage.setItem(`tumblebug:${DATE}:0`, '1')
+    localStorage.setItem(`tumblebug:${DATE}:0:moves`, '6')
+    localStorage.setItem(suiteElapsedKey('tumblebug', DATE), String(21000))
 
     // Sum Tiles has no progress — omitted even though it appears earlier on the hub
     const text = buildAllHubSharePlaintext(DATE, BASE)
@@ -147,7 +147,7 @@ describe('buildAllHubSharePlaintext', () => {
         'Hard   🟩 (17 moves)',
         '01:28',
         '',
-        'DUNG BEETLE',
+        'TUMBLEBUG',
         'Easy   🟩 (6 moves)',
         'Med   ⬜',
         'Hard   ⬜',

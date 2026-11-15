@@ -364,14 +364,14 @@ function randomPlacement(n, counts){
 }
 
 /** Interactive play step (walk-level). */
-function stepState(state,ch,dungMode){
+function stepState(state,ch,ballMode){
   const [,dr,dc]=DIRS.find(([d])=>d===ch)
   const n=state.size
   const nr=state.player.r+dr
   const nc=state.player.c+dc
   if(!inBounds(nr,nc,n)) return null
 
-  if(dungMode && nr===state.ball.r && nc===state.ball.c){
+  if(ballMode && nr===state.ball.r && nc===state.ball.c){
     const br=state.ball.r+dr, bc=state.ball.c+dc
     if(!inBounds(br,bc,n)) return null
     if(pieceAt(state.pieces,br,bc)!==-1) return null
@@ -388,7 +388,7 @@ function stepState(state,ch,dungMode){
     return {state:next, blockPush:0, ballPush:0, movedPiece:-1}
   }
 
-  if(!canMovePiece(state.pieces,pi,dr,dc,n,dungMode?state.ball:null)) return null
+  if(!canMovePiece(state.pieces,pi,dr,dc,n,ballMode?state.ball:null)) return null
 
   const next=clone(state)
   next.pieces[pi].cells.forEach(c=>{c.r+=dr;c.c+=dc})
@@ -396,8 +396,8 @@ function stepState(state,ch,dungMode){
   return {state:next, blockPush:1, ballPush:0, movedPiece:pi}
 }
 
-function solved(state,dungMode){
-  return dungMode
+function solved(state,ballMode){
+  return ballMode
     ? state.ball.r===state.target.r && state.ball.c===state.target.c
     : state.player.r===state.target.r && state.player.c===state.target.c
 }
@@ -409,7 +409,7 @@ function solved(state,dungMode){
  *
  * Returns `{solvable, cutoff, pushes, ballPushes, blocksMoved, solution, statesExplored}`.
  */
-function solvePushPuzzle(puzzle, dungMode, maxStates=VERIFY_STATES){
+function solvePushPuzzle(puzzle, ballMode, maxStates=VERIFY_STATES){
   const n=puzzle.size
   const cellCount=n*n
   const pieceCount=puzzle.pieces.length
@@ -429,7 +429,7 @@ function solvePushPuzzle(puzzle, dungMode, maxStates=VERIFY_STATES){
 
   const targetIdx=idxOf(puzzle.target)
   const startPlayerIdx=idxOf(puzzle.player)
-  const startBallIdx=dungMode?idxOf(puzzle.ball):-1
+  const startBallIdx=ballMode?idxOf(puzzle.ball):-1
 
   // Stamped scratch buffers avoid allocating per node.
   const occStamp=new Int32Array(cellCount)
@@ -518,13 +518,13 @@ function solvePushPuzzle(puzzle, dungMode, maxStates=VERIFY_STATES){
     loadOcc(node.rows,node.cols)
     floodRegion(node.playerIdx,node.ballIdx)
 
-    const won=dungMode ? node.ballIdx===targetIdx : inRegion(targetIdx)
+    const won=ballMode ? node.ballIdx===targetIdx : inRegion(targetIdx)
     if(won) return finish(node)
 
     // Gather successors first: flooding a successor's region clobbers the scratch buffers.
     const candidates=[]
 
-    if(dungMode){
+    if(ballMode){
       const br=(node.ballIdx/n)|0, bc=node.ballIdx-br*n
       for(let d=0;d<4;d++){
         const dr=DIRS[d][1], dc=DIRS[d][2]
@@ -645,7 +645,7 @@ function solvePushPuzzle(puzzle, dungMode, maxStates=VERIFY_STATES){
       }
     }
 
-    if(!dungMode){
+    if(!ballMode){
       loadOcc(rows,cols)
       const walk=walkPath(playerIdx,targetIdx,ballIdx)
       if(walk==null) return null
@@ -793,7 +793,7 @@ function proposePiecePull(state,i,dir,canChain){
   return null
 }
 
-/** Propose undoing one forward ball push (free in Dung Beetle, so it never costs par). */
+/** Propose undoing one forward ball push (free in Tumblebug, so it never costs par). */
 function proposeBallPull(state,dir){
   const n=state.size
   const [,dr,dc]=dir
@@ -815,11 +815,11 @@ function proposeBallPull(state,dir){
  * `strictChain` would make every undo walk-valid (guaranteeing solvability) but also rules out
  * the sealed-in wins that make these puzzles hard, so it stays off and the verify is authority.
  */
-function generateByReversePushes({size, counts, dungMode, reversePushes, minMoved, ballPulls, strictChain}){
+function generateByReversePushes({size, counts, ballMode, reversePushes, minMoved, ballPulls, strictChain}){
   const placement=randomPlacement(size,counts)
   if(!placement) return null
   const empty=placement.empty
-  if(empty.length<(dungMode?2:1)) return null
+  if(empty.length<(ballMode?2:1)) return null
 
   const state={
     size,
@@ -859,7 +859,7 @@ function generateByReversePushes({size, counts, dungMode, reversePushes, minMove
 
   /** Cells that must stay clear for a free win: covering one forces a forward push. */
   const plugTargets=()=>{
-    if(dungMode){
+    if(ballMode){
       const ballIdx=state.ball.r*size+state.ball.c
       return new Set([...trail].filter(idx=>idx!==ballIdx))
     }
@@ -908,8 +908,8 @@ function generateByReversePushes({size, counts, dungMode, reversePushes, minMove
     .sort((a,b)=>a.rank-b.rank)
     .map(entry=>entry.cell)
 
-  if(dungMode){
-    // Dung Beetle's last forward move drops the ball in the hole, so undo that first -
+  if(ballMode){
+    // Tumblebug's last forward move drops the ball in the hole, so undo that first -
     // otherwise the ball never leaves the target and the puzzle starts solved.
     let opened=false
     for(const hole of holes){
@@ -934,7 +934,7 @@ function generateByReversePushes({size, counts, dungMode, reversePushes, minMove
   }
 
   for(let phase=0;phase<reversePushes*3&&pushesApplied<reversePushes;phase++){
-    if(dungMode){
+    if(ballMode){
       const retreat=1+Math.floor(Math.random()*3)
       for(let i=0;i<retreat&&ballPullsApplied<ballPulls;i++){
         if(!tryBallPull()) break
@@ -954,7 +954,7 @@ function generateByReversePushes({size, counts, dungMode, reversePushes, minMove
   if(player.r===target.r&&player.c===target.c) return null
   if(pieceAtRC(state,target.r,target.c)!==-1) return null
   if(pieceAtRC(state,player.r,player.c)!==-1) return null
-  if(dungMode){
+  if(ballMode){
     if(ball.r===target.r&&ball.c===target.c) return null
     if(ball.r===player.r&&ball.c===player.c) return null
     if(pieceAtRC(state,ball.r,ball.c)!==-1) return null
@@ -972,18 +972,18 @@ function groupedPieces(pieces){
   return g
 }
 
-function validateFilters({grid, counts, dungMode, minP, maxP, minB, maxB, minMoved, minMoves, maxMoves}){
+function validateFilters({grid, counts, ballMode, minP, maxP, minB, maxB, minMoved, minMoves, maxMoves}){
   const errors=[]
   const warnings=[]
   const pieceCount=Object.values(counts).reduce((a,b)=>a+b,0)
   const occupied=4*pieceCount
   const cells=grid*grid
   const free=cells-occupied
-  const needEmpty=dungMode ? 2 : 1
+  const needEmpty=ballMode ? 2 : 1
 
   if(pieceCount===0) errors.push('Need at least one tetromino')
   if(minP>maxP) errors.push('Block pushes: min > max')
-  if(dungMode && minB>maxB) errors.push('Ball pushes: min > max')
+  if(ballMode && minB>maxB) errors.push('Ball pushes: min > max')
   if(minMoved>pieceCount) errors.push(`Min blocks moved (${minMoved}) > piece count (${pieceCount})`)
   if(minMoved>maxP) errors.push(`Min blocks moved (${minMoved}) can't happen within ${maxP} pushes`)
   if(!(minMoves>=1)) errors.push('Min solution moves must be at least 1')
@@ -1012,7 +1012,7 @@ const BUG = (
   </svg>
 )
 
-function PlayBoard({puzzle,dungMode}){
+function PlayBoard({puzzle,ballMode}){
   const [state,setState]=useState(()=>clone(puzzle))
   const [history,setHistory]=useState([])
 
@@ -1022,12 +1022,12 @@ function PlayBoard({puzzle,dungMode}){
   },[puzzle])
 
   const doMove=useCallback((ch)=>{
-    if(solved(state,dungMode)) return
-    const step=stepState(state,ch,dungMode)
+    if(solved(state,ballMode)) return
+    const step=stepState(state,ch,ballMode)
     if(!step) return
     setHistory(h=>[...h,clone(state)])
     setState(step.state)
-  },[state,dungMode])
+  },[state,ballMode])
 
   useEffect(()=>{
     const handler=e=>{
@@ -1069,7 +1069,7 @@ function PlayBoard({puzzle,dungMode}){
           background:pieceColor(p),border:'2px solid #111',zIndex:3
         }}/>))}
 
-        {dungMode && <div style={{
+        {ballMode && <div style={{
           position:'absolute',left:state.ball.c*cs+cs*.15,top:state.ball.r*cs+cs*.15,
           width:cs*.7,height:cs*.7,borderRadius:'50%',background:'#6b4b2f',
           border:'2px solid #111',zIndex:5
@@ -1097,7 +1097,7 @@ function PlayBoard({puzzle,dungMode}){
         <button className="btn btn-white" onClick={()=>{setState(clone(puzzle));setHistory([])}}>Reset</button>
       </div>
 
-      {solved(state,dungMode) && <div style={{fontWeight:900,textTransform:'uppercase'}}>Solved</div>}
+      {solved(state,ballMode) && <div style={{fontWeight:900,textTransform:'uppercase'}}>Solved</div>}
     </div>
   )
 }
@@ -1121,12 +1121,12 @@ function App(){
   const [ledger,setLedger]=useState('')
   const abortRef=useRef(false)
 
-  const dungMode=mode==='dung'
+  const ballMode=mode==='tumblebug'
   const current=idx>=0?batch[idx]:null
 
   const validation=useMemo(()=>validateFilters({
-    grid, counts, dungMode, minP, maxP, minB, maxB, minMoved, minMoves, maxMoves
-  }),[grid,counts,dungMode,minP,maxP,minB,maxB,minMoved,minMoves,maxMoves])
+    grid, counts, ballMode, minP, maxP, minB, maxB, minMoved, minMoves, maxMoves
+  }),[grid,counts,ballMode,minP,maxP,minB,maxB,minMoved,minMoves,maxMoves])
 
   const stopSearch=()=>{
     abortRef.current=true
@@ -1150,7 +1150,7 @@ function App(){
     let chainBase=Math.max(minP,minMoved)+1
     const chainSpread=4
     const chainCeiling=minP+8
-    const ballPulls=dungMode?Math.max(2,2*minP):0
+    const ballPulls=ballMode?Math.max(2,2*minP):0
     let tunedAt=0, tunedBelow=0, tunedAbove=0
 
     const status=()=>
@@ -1183,7 +1183,7 @@ function App(){
         const candidate=generateByReversePushes({
           size:grid,
           counts,
-          dungMode,
+          ballMode,
           reversePushes:Math.min(chainCeiling, chainBase+Math.floor(Math.random()*(chainSpread+1))),
           minMoved,
           ballPulls,
@@ -1191,7 +1191,7 @@ function App(){
         })
         if(!candidate){ tally.unbuildable++; continue }
 
-        const r=solvePushPuzzle(candidate, dungMode)
+        const r=solvePushPuzzle(candidate, ballMode)
         if(r.solvable) histogram.set(r.pushes,(histogram.get(r.pushes)||0)+1)
 
         if(r.cutoff) tally.cutoff++
@@ -1199,7 +1199,7 @@ function App(){
         else if(r.pushes<minP) tally.below++
         else if(r.pushes>maxP) tally.above++
         else if(r.blocksMoved<minMoved) tally.filtered++
-        else if(dungMode&&(r.ballPushes<minB||r.ballPushes>maxB)) tally.filtered++
+        else if(ballMode&&(r.ballPushes<minB||r.ballPushes>maxB)) tally.filtered++
         else if(!r.solution) tally.unsolvable++
         else if(r.solution.length<minMoves||r.solution.length>maxMoves) tally.filtered++
         else{
@@ -1240,9 +1240,9 @@ function App(){
     const line1 =
       `    { size: ${p.size}, pieces: ${JSON.stringify(groupedPieces(p.pieces))}, ` +
       `player: [${p.player.r},${p.player.c}], ` +
-      (dungMode ? `ball: [${p.ball.r},${p.ball.c}], ` : '') +
+      (ballMode ? `ball: [${p.ball.r},${p.ball.c}], ` : '') +
       `hole: [${p.target.r},${p.target.c}], pushes: ${p.pushes}, ` +
-      (dungMode ? `ballPushes: ${p.ballPushes}, ` : '') +
+      (ballMode ? `ballPushes: ${p.ballPushes}, ` : '') +
       `blocksMoved: ${p.blocksMoved},`
     return `${line1}\n  solution: "${p.solution}" },\n`
   }
@@ -1266,7 +1266,7 @@ function App(){
           <span className="label">Game</span>
           <div className="btn-row">
             <button className={`btn ${mode==='push'?'btn-black':'btn-white'}`} onClick={()=>setMode('push')} disabled={searching}>Scuttlebug</button>
-            <button className={`btn ${mode==='dung'?'btn-black':'btn-white'}`} onClick={()=>setMode('dung')} disabled={searching}>Dung Beetle</button>
+            <button className={`btn ${mode==='tumblebug'?'btn-black':'btn-white'}`} onClick={()=>setMode('tumblebug')} disabled={searching}>Tumblebug</button>
           </div>
         </div>
 
@@ -1292,7 +1292,7 @@ function App(){
           </div>
         </div>
 
-        {dungMode && <div>
+        {ballMode && <div>
           <span className="label">Ball pushes</span>
           <div className="dif-bounds">
             <input type="number" min="0" max="30" value={minB} onChange={e=>setMinB(+e.target.value)} disabled={searching}/>
@@ -1342,7 +1342,7 @@ function App(){
 
           <div className="meta-row">
             <div className="meta-stat"><span className="meta-label">Pushes</span><span className="meta-num">{current.pushes}</span></div>
-            {dungMode && <div className="meta-stat"><span className="meta-label">Ball</span><span className="meta-num">{current.ballPushes}</span></div>}
+            {ballMode && <div className="meta-stat"><span className="meta-label">Ball</span><span className="meta-num">{current.ballPushes}</span></div>}
             <div className="meta-stat"><span className="meta-label">Moved</span><span className="meta-num">{current.blocksMoved}</span></div>
             <div className="meta-stat"><span className="meta-label">Moves</span><span className="meta-num" style={{fontSize:'1.75rem'}}>{current.totalMoves}</span></div>
           </div>
@@ -1379,7 +1379,7 @@ function App(){
 
       <div id="game-view">
         {current
-          ? <PlayBoard key={idx} puzzle={current} dungMode={dungMode}/>
+          ? <PlayBoard key={idx} puzzle={current} ballMode={ballMode}/>
           : <div style={{color:'#94a3b8',fontWeight:700,fontSize:13,textTransform:'uppercase',letterSpacing:'0.08em'}}>Generate a batch to begin</div>}
       </div>
     </div>

@@ -10,7 +10,7 @@ import {
   suiteTimerStartKey,
 } from '../suiteCompletionTimer.js'
 
-const GAME = 'dungbeetle'
+const GAME = 'tumblebug'
 const DATE = '2026-09-27'
 const resumeAtKey = `${GAME}:${DATE}:suiteTimerResumeAt`
 

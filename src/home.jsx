@@ -7,7 +7,7 @@ import './shared/style.css'
 import ProductilesIcon from './shared/icons/ProductilesIcon.jsx'
 import SumTilesIcon from './shared/icons/SumTilesIcon.jsx'
 import RolyPolyIcon from './shared/icons/RolyPolyIcon.jsx'
-import DungBeetleIcon from './shared/icons/DungBeetleIcon.jsx'
+import TumblebugIcon from './shared/icons/TumblebugIcon.jsx'
 import ScuttlebugIcon from './shared/icons/ScuttlebugIcon.jsx'
 import DiceFace from './shared/DiceFace.jsx'
 import { HubDiceStar, HubDiceCheck } from './shared/HubDiceStar.jsx'
@@ -128,10 +128,10 @@ const GAMES = [
     desc: 'Swipe to roll every bug onto a yellow target.',
   },
   {
-    key: 'dungbeetle',
-    href: `${base}puzzlegames/dungbeetle/`,
-    Icon: DungBeetleIcon,
-    title: 'Dung Beetle',
+    key: 'tumblebug',
+    href: `${base}puzzlegames/tumblebug/`,
+    Icon: TumblebugIcon,
+    title: 'Tumblebug',
     desc: 'Push tetrominoes and roll the ball into the hole.',
   },
   {

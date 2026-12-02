@@ -278,7 +278,6 @@ export default {
     { size: 6, balls: [[3,2],[3,4],[3,3]], targets: [[0,0],[5,0],[3,0]], blocks: [[0,1],[3,1]], par: 12, solution: "DLURULUDLULU", dif: 84, solns: 1 },
     { size: 5, balls: [[4,4],[1,0],[3,0]], targets: [[0,4],[0,3],[3,1]], blocks: [[0,1],[3,3]], par: 12, solution: "LURDLDLURDRU", dif: 87, solns: 1 },
     { size: 5, balls: [[0,1],[3,0],[4,1]], targets: [[0,4],[1,0],[2,2]], blocks: [[2,0],[3,2],[4,3],[1,2]], par: 15, solution: "URURURDRDRULULD", dif: 87, solns: 1 },
-    { size: 5, balls: [[1,2],[1,3],[0,2]], targets: [[4,4],[3,1],[2,2]], blocks: [[1,1],[2,3],[3,2],[0,1],[2,1]], par: 17, solution: "RDRDLDLDLUDRURULD", dif: 87, solns: 1 },
     { size: 6, balls: [[4,0],[0,5],[2,5]], targets: [[0,1],[2,0],[3,1]], blocks: [[5,1],[3,0],[4,4]], par: 9, solution: "RURDLRULD", dif: 88, solns: 1 },
     { size: 6, balls: [[4,0],[4,3],[5,3]], targets: [[1,0],[2,4],[3,1]], blocks: [[3,4],[4,2],[2,1]], par: 10, solution: "LDRULURDLU", dif: 88, solns: 1 },
     { size: 6, balls: [[4,3],[3,2],[2,0]], targets: [[4,0],[1,3],[1,4]], blocks: [[0,1]], par: 10, solution: "RULRULDLUR", dif: 88, solns: 1 },

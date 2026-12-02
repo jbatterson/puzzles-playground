@@ -94,6 +94,8 @@ function rolyPolyTutorialHintMessage(idx, coarsePointer) {
 
 /** Keep 2026-10-21 easy on the same layout after tutorial puzzles were inserted into easy. */
 const EASY_DAY_OFFSET = 113
+/** After removing the 2026-12-01 medium puzzle, keep 2026-12-02 on the same layout. */
+const MEDIUM_DAY_OFFSET = 144
 /** Shift hard rotation so today's 3-star stays the pre-expansion puzzle after hard pool grew. */
 const HARD_DAY_OFFSET = 144
 /** Offset bonus cycle relative to hard so the same day is less likely to share a layout family. */
@@ -109,7 +111,7 @@ function getDailyPuzzles(dateKey = getDailyKey()) {
   return {
     puzzles: [
       easy[(dayIndex + EASY_DAY_OFFSET) % easy.length],
-      medium[dayIndex % medium.length],
+      medium[(dayIndex + MEDIUM_DAY_OFFSET) % medium.length],
       hard[(dayIndex + HARD_DAY_OFFSET) % hard.length],
       bonus.length ? bonus[(dayIndex + BONUS_DAY_OFFSET) % bonus.length] : null,
     ],

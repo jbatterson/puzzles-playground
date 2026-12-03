@@ -1,0 +1,1 @@
+import{m as e}from"./migrateLegacyGameSlug-9H5PDzIB.js";function t(){return e({legacy:"dungbeetle",next:"tumblebug"})}export{t as m};

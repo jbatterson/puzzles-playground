@@ -1,0 +1,1 @@
+function a(t){if(t.key!=="z"&&t.key!=="Z"||t.shiftKey||t.altKey)return!1;const e=t.target;return!(e&&(e.tagName==="INPUT"||e.tagName==="TEXTAREA"||e.tagName==="SELECT"||e.isContentEditable))}export{a as i};

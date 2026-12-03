@@ -51,6 +51,8 @@ export default defineConfig(({ mode }) => {
        */
       alias: {
         '@shared-contracts': path.resolve(__dirname, 'shared-contracts'),
+        '@shared': path.resolve(__dirname, 'src/shared'),
+        '@dev': path.resolve(__dirname, 'src/dev'),
         'mobx-react-lite': path.resolve(__dirname, 'node_modules/mobx-react-lite/es/index.js'),
         mobx: path.resolve(__dirname, 'node_modules/mobx/dist/mobx.esm.js'),
         'fast-printf': path.resolve(__dirname, 'node_modules/fast-printf/dist/src/printf.js'),
@@ -66,6 +68,7 @@ export default defineConfig(({ mode }) => {
           sumtiles: 'puzzlegames/sumtiles/index.html',
           productiles: 'puzzlegames/productiles/index.html',
           rolypoly: 'puzzlegames/rolypoly/index.html',
+          scurry: 'puzzlegames/scurry/index.html',
           tumblebug: 'puzzlegames/tumblebug/index.html',
           scuttlebug: 'puzzlegames/scuttlebug/index.html',
         },

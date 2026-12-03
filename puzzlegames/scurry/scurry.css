@@ -1,0 +1,114 @@
+/*
+ * Scurry layout — CSS-first per-game responsiveness.
+ *
+ * Scurry uses the default `.game-container` chrome (no `.scurry` modifier
+ * historically), so the rules in this file are mostly grid + bug appearance
+ * rather than container layout. The `.game-container.scurry` modifier is
+ * added by scurry.tsx now so we can scope safe-area + landscape behavior.
+ */
+
+.game-container.scurry {
+  /* Honor the notch on real iOS and let the E2E suite simulate it via
+     --test-safe-top in headless WebKit. var() is needed because env() is
+     defined-but-zero in headless so its fallback never kicks in. */
+  padding-top: max(env(safe-area-inset-top, 0px), var(--test-safe-top, 0px));
+}
+
+/* ── Grid cells ─────────────────────────────────────────────────────────── */
+
+.grid-line {
+  border: 1px solid var(--puzzle-grid-line);
+  box-sizing: border-box;
+}
+
+.grid-line:active {
+  animation: touchPulse 0.3s ease-out;
+}
+
+.target-square {
+  background-color: #ffea80 !important;
+}
+
+.last-placed-square {
+  box-shadow: inset 0 0 0 3px rgb(59 130 246 / 70%);
+  animation: placedPulse 0.35s ease-out;
+}
+
+@keyframes placedPulse {
+  0% {
+    box-shadow: inset 0 0 0 5px rgb(59 130 246 / 90%);
+    background-color: rgb(59 130 246 / 25%);
+  }
+
+  100% {
+    box-shadow: inset 0 0 0 3px rgb(59 130 246 / 70%);
+    background-color: transparent;
+  }
+}
+
+/* Bugs are absolutely positioned over the grid */
+.bug-layer {
+  transition: all 0.3s cubic-bezier(0.45, 0.05, 0.55, 0.95);
+  position: absolute;
+  pointer-events: none;
+}
+
+/* ── Bug animations ──────────────────────────────────────────────────────── */
+
+@keyframes scurryWiggle {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+  }
+
+  50% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes happyDance {
+  0%,
+  100% {
+    transform: scale(1.1) rotate(-15deg);
+  }
+
+  50% {
+    transform: scale(1.1) rotate(15deg);
+  }
+}
+
+@keyframes touchPulse {
+  0% {
+    background-color: rgb(26 61 91 / 12%);
+  }
+
+  100% {
+    background-color: transparent;
+  }
+}
+
+.moving-bug {
+  animation: scurryWiggle 0.1s infinite linear;
+}
+
+.celebrating-bug {
+  animation: happyDance 0.15s infinite linear;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+ * LANDSCAPE on short viewports — full device width + scroll.
+ *
+ * Same approach as AllTen / Clueless / Honeycombs / Folds: escape the
+ * 500px #root cap so the bug grid can use the wider landscape viewport.
+ * Page scrolls naturally if content exceeds viewport height.
+ * ──────────────────────────────────────────────────────────────────────── */
+@media (orientation: landscape) and (max-height: 480px) {
+  .game-container.scurry {
+    width: 100vw;
+    max-width: 100vw;
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+    box-sizing: border-box;
+    --max-stage-size: calc(100vh - 240px);
+  }
+}

@@ -111,6 +111,20 @@ describe('buildHubSharePlaintext', () => {
       expect(text).toContain('Bonus   🟩 (26 moves ⭐ 04:56)')
     })
   })
+
+  describe('scurry', () => {
+    it('includes its title and unlocked Bonus result', () => {
+      localStorage.setItem(`scurry:${SUNDAY}:0`, '2')
+      localStorage.setItem(`scurry:${SUNDAY}:1`, '2')
+      localStorage.setItem(`scurry:${SUNDAY}:2`, '2')
+      localStorage.setItem(`scurry:${SUNDAY}:3`, '2')
+
+      const text = buildHubSharePlaintext('scurry', SUNDAY, BASE)
+      expect(text).toContain('SCURRY')
+      expect(text).toContain('Bonus   🟩 ⭐')
+      expect(text).toContain('/puzzlegames/scurry/')
+    })
+  })
 })
 
 describe('buildAllHubSharePlaintext', () => {

@@ -5,6 +5,7 @@ import {
   getTierMask,
   isSuiteCompleteForPrefs,
   hubHrefFirstUnfinishedThreeWithPrefs,
+  clampDailyIndexToTierPrefs,
 } from '../suiteDashboardPreferences.js'
 import { GAME_KEYS } from '../gameChrome.js'
 
@@ -34,6 +35,7 @@ describe('createDefaultSuiteDashboardPreferences', () => {
       GAME_KEYS.SUMTILES,
       GAME_KEYS.PRODUCTILES,
       GAME_KEYS.ROLYPOLY,
+      GAME_KEYS.SCURRY,
       GAME_KEYS.TUMBLEBUG,
       GAME_KEYS.SCUTTLEBUG,
     ]
@@ -65,6 +67,18 @@ describe('getEnabledTierIndices', () => {
   it('returns [0, 2] for easy+hard only', () => {
     const prefs = makePrefs({ [GAME_KEYS.ROLYPOLY]: [true, false, true] })
     expect(getEnabledTierIndices(GAME_KEYS.ROLYPOLY, prefs)).toEqual([0, 2])
+  })
+})
+
+describe('clampDailyIndexToTierPrefs', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('keeps Scurry Bonus selected only after its Sunday unlock', () => {
+    expect(clampDailyIndexToTierPrefs(GAME_KEYS.SCURRY, 3, makePrefs(), '2026-09-27')).toBe(0)
+    localStorage.setItem('scurry:2026-09-27:0', '2')
+    localStorage.setItem('scurry:2026-09-27:1', '2')
+    localStorage.setItem('scurry:2026-09-27:2', '2')
+    expect(clampDailyIndexToTierPrefs(GAME_KEYS.SCURRY, 3, makePrefs(), '2026-09-27')).toBe(3)
   })
 })
 

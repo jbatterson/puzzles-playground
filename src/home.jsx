@@ -9,6 +9,7 @@ import SumTilesIcon from './shared/icons/SumTilesIcon.jsx'
 import RolyPolyIcon from './shared/icons/RolyPolyIcon.jsx'
 import TumblebugIcon from './shared/icons/TumblebugIcon.jsx'
 import ScuttlebugIcon from './shared/icons/ScuttlebugIcon.jsx'
+import BugIcon from './shared/icons/BugIcon.tsx'
 import DiceFace from './shared/DiceFace.jsx'
 import { HubDiceStar, HubDiceCheck } from './shared/HubDiceStar.jsx'
 import { PUZZLE_SUITE_INK, PUZZLE_SUITE_SURFACE_INCOMPLETE } from '@shared-contracts/chromeUi.js'
@@ -140,6 +141,13 @@ const GAMES = [
     Icon: ScuttlebugIcon,
     title: 'Scuttlebug',
     desc: 'Push tetrominoes and scuttle the beetle into the hole.',
+  },
+  {
+    key: 'scurry',
+    href: `${base}puzzlegames/scurry/`,
+    Icon: BugIcon,
+    title: 'Scurry',
+    desc: 'Place bugs to fill every target square.',
   },
 ]
 

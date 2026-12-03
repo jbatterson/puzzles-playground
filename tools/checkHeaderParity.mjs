@@ -13,6 +13,7 @@ const suiteFiles = [
   'puzzlegames/sumtiles/sumtiles.jsx',
   'puzzlegames/productiles/productiles.jsx',
   'puzzlegames/rolypoly/rolypoly.jsx',
+  'puzzlegames/scurry/scurry.tsx',
   'puzzlegames/tumblebug/tumblebug.jsx',
   'puzzlegames/scuttlebug/scuttlebug.jsx',
 ]

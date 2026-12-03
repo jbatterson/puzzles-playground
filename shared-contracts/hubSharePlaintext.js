@@ -8,11 +8,7 @@ import { readBonusGameElapsedMs } from './bonusCompletionTimer.js'
 import { formatAllTenElapsedMsForShare } from './allTenSharePlaintext.js'
 import { isTileGameKey } from './gameChrome.js'
 import { loadCompletions, loadPerfects, loadMoveCounts, lsGet } from './hubProgress.js'
-import {
-  BONUS_SLOT,
-  hasBonusPuzzleSupport,
-  isBonusUnlocked,
-} from './bonusPuzzle.js'
+import { BONUS_SLOT, hasBonusPuzzleSupport, isBonusUnlocked } from './bonusPuzzle.js'
 import {
   getEnabledTierIndices,
   isSuiteTimerEnabled,
@@ -33,6 +29,7 @@ const GAME_TITLES = Object.freeze({
   sumtiles: 'Sum Tiles',
   productiles: 'Productiles',
   rolypoly: 'Roly Poly',
+  scurry: 'Scurry',
   tumblebug: 'Tumblebug',
   scuttlebug: 'Scuttlebug',
 })
@@ -40,7 +37,7 @@ const GAME_TITLES = Object.freeze({
 /** Hub tile order for aggregate share. */
 export const HUB_SHARE_GAME_KEYS = Object.freeze([...THREE_TIER_GAME_KEYS])
 
-function absoluteUrl(href, baseHref) {
+function absoluteUrl(href) {
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
   return new URL(href, origin || 'http://localhost').href
 }

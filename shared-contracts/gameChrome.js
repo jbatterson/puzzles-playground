@@ -2,6 +2,7 @@ export const GAME_KEYS = Object.freeze({
   SUMTILES: 'sumtiles',
   PRODUCTILES: 'productiles',
   ROLYPOLY: 'rolypoly',
+  SCURRY: 'scurry',
   TUMBLEBUG: 'tumblebug',
   SCUTTLEBUG: 'scuttlebug',
 })
@@ -10,6 +11,7 @@ const GAME_CHROME = Object.freeze({
   [GAME_KEYS.SUMTILES]: { title: 'Sum Tiles', showStats: true },
   [GAME_KEYS.PRODUCTILES]: { title: 'Productiles', showStats: true },
   [GAME_KEYS.ROLYPOLY]: { title: 'Roly Poly', showStats: true },
+  [GAME_KEYS.SCURRY]: { title: 'Scurry', showStats: true },
   [GAME_KEYS.TUMBLEBUG]: { title: 'Tumblebug', showStats: true },
   [GAME_KEYS.SCUTTLEBUG]: { title: 'Scuttlebug', showStats: true },
 })

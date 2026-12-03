@@ -37,6 +37,12 @@ const GAMES = [
     keys: ['balls', 'targets', 'blocks'],
   },
   {
+    id: 'scurry',
+    rel: 'puzzlegames/scurry/puzzles.js',
+    tiers: ['tutorial', 'easy', 'medium', 'hard', 'bonus'],
+    keys: ['targets', 'maxBugs', 'prePlaced'],
+  },
+  {
     id: 'tumblebug',
     rel: 'puzzlegames/tumblebug/puzzles.js',
     tiers: ['tutorial', 'easy', 'medium', 'hard'],
@@ -133,15 +139,40 @@ function validateGame(game, data, errors) {
           )
         }
       }
+      if (game.id === 'scurry') {
+        assert(
+          Number.isInteger(puzzle.solns) && puzzle.solns >= 1,
+          `${game.id}: tier "${tier}" puzzle[${i}] solns must be a positive integer`,
+          errors
+        )
+        assert(
+          Number.isInteger(puzzle.conn) && puzzle.conn >= 0 && puzzle.conn <= puzzle.solns,
+          `${game.id}: tier "${tier}" puzzle[${i}] conn must be an integer from 0 through solns`,
+          errors
+        )
+        if (tier === 'bonus') {
+          const solutionPattern = /^\d+(, \d+)*( \| \d+(, \d+)*)*$/
+          assert(
+            typeof puzzle.solution === 'string' && solutionPattern.test(puzzle.solution),
+            `${game.id}: tier "${tier}" puzzle[${i}] needs a solution like "18, 25, 12" (alternatives joined by " | ")`,
+            errors
+          )
+          if (typeof puzzle.solution === 'string') {
+            assert(
+              puzzle.solution.split(' | ').length === puzzle.solns,
+              `${game.id}: tier "${tier}" puzzle[${i}] solution must list exactly solns alternatives`,
+              errors
+            )
+          }
+        }
+      }
       if (game.id === 'tumblebug' || game.id === 'scuttlebug') {
         const sz = puzzle.size != null ? Number(puzzle.size) : 7
         /** Cells are written as `[r, c]` by the finder and `{ r, c }` by hand. */
         const cellInRange = (value) => {
           const r = Array.isArray(value) ? value[0] : value?.r
           const c = Array.isArray(value) ? value[1] : value?.c
-          return (
-            Number.isFinite(r) && Number.isFinite(c) && r >= 0 && r < sz && c >= 0 && c < sz
-          )
+          return Number.isFinite(r) && Number.isFinite(c) && r >= 0 && r < sz && c >= 0 && c < sz
         }
 
         assert(
@@ -165,7 +196,8 @@ function validateGame(game, data, errors) {
           errors
         )
         assert(
-          Array.isArray(puzzle.pieces) || (puzzle.pieces != null && typeof puzzle.pieces === 'object'),
+          Array.isArray(puzzle.pieces) ||
+            (puzzle.pieces != null && typeof puzzle.pieces === 'object'),
           `${game.id}: tier "${tier}" puzzle[${i}] needs pieces`,
           errors
         )

@@ -33,6 +33,7 @@ function dispatchSuitePrefsUpdated() {
 
 /** Games with three daily slots (hub dice). */
 export const THREE_TIER_GAME_KEYS = Object.freeze([
+  GAME_KEYS.SCURRY,
   GAME_KEYS.SUMTILES,
   GAME_KEYS.PRODUCTILES,
   GAME_KEYS.ROLYPOLY,

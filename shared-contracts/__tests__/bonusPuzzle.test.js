@@ -15,8 +15,9 @@ const MONDAY = '2026-09-28'
 describe('bonusPuzzle', () => {
   beforeEach(() => localStorage.clear())
 
-  it('supports rolypoly and tumblebug only', () => {
+  it('supports rolypoly, scurry, and tumblebug', () => {
     expect(hasBonusPuzzleSupport('rolypoly')).toBe(true)
+    expect(hasBonusPuzzleSupport('scurry')).toBe(true)
     expect(hasBonusPuzzleSupport('tumblebug')).toBe(true)
     expect(hasBonusPuzzleSupport('scuttlebug')).toBe(false)
     expect(hasBonusPuzzleSupport('sumtiles')).toBe(false)
@@ -43,6 +44,13 @@ describe('bonusPuzzle', () => {
     localStorage.setItem(`rolypoly:${MONDAY}:1`, '2')
     localStorage.setItem(`rolypoly:${MONDAY}:2`, '2')
     expect(isBonusUnlocked('rolypoly', MONDAY)).toBe(false)
+  })
+
+  it('unlocks Scurry after three Sunday stars', () => {
+    localStorage.setItem(`scurry:${SUNDAY}:0`, '2')
+    localStorage.setItem(`scurry:${SUNDAY}:1`, '2')
+    localStorage.setItem(`scurry:${SUNDAY}:2`, '2')
+    expect(isBonusUnlocked('scurry', SUNDAY)).toBe(true)
   })
 
   it('tracks bonus completion on slot 3', () => {

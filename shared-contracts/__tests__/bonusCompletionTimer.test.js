@@ -41,4 +41,13 @@ describe('bonus completion timer', () => {
     finalizeBonusGameTimer(GAME, DATE)
     expect(localStorage.getItem(bonusElapsedKey(GAME, DATE))).toBe('5000')
   })
+
+  it('records Scurry Bonus elapsed time', () => {
+    const game = 'scurry'
+    ensureBonusGameTimerStart(game, DATE)
+    addToBonusTimerBank(game, DATE, 3000)
+    localStorage.setItem(`${game}:${DATE}:3`, '2')
+    finalizeBonusGameTimer(game, DATE)
+    expect(readBonusGameElapsedMs(game, DATE)).toBe(3000)
+  })
 })

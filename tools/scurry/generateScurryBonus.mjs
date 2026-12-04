@@ -21,7 +21,9 @@
  * The search rotates through every allowed (placed, pre-placed) combination and
  * stops looking for a combination once it has found --per-combo-cap new puzzles.
  * Existing Bonus puzzles that still satisfy the rules are kept; the rest are removed
- * on --write. By default kept puzzles do not count toward the caps. Pass
+ * on --write. Empty-board puzzles (no starting bugs) and split-start puzzles (an empty-board
+ * puzzle with its first two bugs given), both added by emptyBoardPuzzles.mjs, are kept when
+ * they meet their own rules. By default kept puzzles do not count toward the caps. Pass
  * --count-existing-in-cap to count them, so the cap becomes the final number of
  * puzzles of each type in the Bonus tier.
  *
@@ -50,6 +52,11 @@ import {
   toMask,
 } from '../../puzzlegames/scurry/scurrySolver.ts'
 import puzzleData from '../../puzzlegames/scurry/puzzles.js'
+import {
+  isSplitStartShape,
+  meetsEmptyBoardConstraints,
+  meetsSplitStartConstraints,
+} from './emptyBoardPuzzles.mjs'
 import { scurryOrientationKey, scurryOrientationTranslationKey } from './scurryCanonical.mjs'
 import { formatScurryLedger, formatScurryPuzzle } from './scurryLedgerFormat.mjs'
 import { bonusLedgerFields, pushScoreFromSolutions } from './scoreBonusPushes.mjs'
@@ -211,6 +218,19 @@ export function classifyExistingBonus(bonus = puzzleData.bonus || []) {
   const survivors = []
   const removed = []
   for (const puzzle of bonus) {
+    // Empty-board puzzles (no starting bugs) follow their own rules; see emptyBoardPuzzles.mjs.
+    if (puzzle.prePlaced.length === 0) {
+      if (meetsEmptyBoardConstraints(puzzle)) survivors.push(puzzle)
+      else removed.push({ puzzle, reasons: ['empty-board rules'] })
+      continue
+    }
+    // Split-start puzzles (an empty-board puzzle with its first two bugs given) also follow
+    // their own rules; their starting bugs do not touch, unlike a standard cluster.
+    if (isSplitStartShape(puzzle)) {
+      if (meetsSplitStartConstraints(puzzle)) survivors.push(puzzle)
+      else removed.push({ puzzle, reasons: ['split-start rules'] })
+      continue
+    }
     const reasons = []
     if (!(puzzle.conn >= 1)) reasons.push('no connected solution')
     else if (!meetsScurryBonusConstraints(puzzle)) reasons.push('count rules')
@@ -253,6 +273,8 @@ export function generateScurryBonus({
   const comboCounts = new Map(SCURRY_BONUS_COMBINATIONS.map((c) => [comboKeyOf(c), 0]))
   if (countSurvivorsInCap) {
     for (const puzzle of survivors) {
+      // Split-start puzzles share the 4/2 label but are not part of the standard 4/2 type.
+      if (isSplitStartShape(puzzle)) continue
       const key = comboKey(puzzle)
       if (comboCounts.has(key)) comboCounts.set(key, comboCounts.get(key) + 1)
     }
@@ -406,7 +428,9 @@ function runCli() {
     'Combination (placed/pre-placed): new found, total in Bonus after run (cap), attempts'
   )
   for (const [key, info] of Object.entries(stats.perCombo)) {
-    const kept = survivors.filter((puzzle) => comboKey(puzzle) === key).length
+    const kept = survivors.filter(
+      (puzzle) => comboKey(puzzle) === key && !isSplitStartShape(puzzle)
+    ).length
     console.error(
       `  ${key}: ${info.accepted} new, ${kept + info.accepted} total (cap ${perComboCap}` +
         `${countSurvivorsInCap ? ', counting existing' : ', new only'}), ${info.attempts} attempts`

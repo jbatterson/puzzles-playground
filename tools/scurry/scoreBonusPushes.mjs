@@ -102,17 +102,19 @@ export function pushScoreFromSolutions(puzzle, solutions) {
 }
 
 /**
- * Ledger fields for a Bonus puzzle: the solution string and the push score of its
- * easiest connected solution. Throws when the puzzle has no connected solution.
+ * Ledger fields for a Bonus puzzle: every solution (connected ones first) and the push
+ * score of its easiest connected solution. A puzzle with no connected solution (any puzzle
+ * with no starting bugs, and some with two) is scored by its lowest-scoring solution
+ * instead. Throws when the puzzle has no solution at all.
  */
 export function bonusLedgerFields(puzzle) {
   const solutions = orderedSolutions(puzzle)
-  const totals = solutions
-    .filter((solution) => solution.connected)
-    .map((solution) => scoreSolution(puzzle, solution.moves).total)
-  if (totals.length === 0) {
-    throw new Error('Bonus puzzle has no connected solution to score')
+  if (solutions.length === 0) {
+    throw new Error('Bonus puzzle has no solution to score')
   }
+  const totalsOf = (list) => list.map((solution) => scoreSolution(puzzle, solution.moves).total)
+  const connected = totalsOf(solutions.filter((solution) => solution.connected))
+  const totals = connected.length > 0 ? connected : totalsOf(solutions)
   return { solution: formatOrderedSolutions(solutions), score: Math.min(...totals) }
 }
 
@@ -147,9 +149,11 @@ export function scoreBonusPuzzle(puzzle) {
     connected: isConnectedSolution(puzzle, moves),
   }))
   const connectedTotals = alternatives.filter((alt) => alt.connected).map((alt) => alt.total)
+  // With no connected solution, score the easiest solution overall (see bonusLedgerFields).
+  const totals = connectedTotals.length > 0 ? connectedTotals : alternatives.map((alt) => alt.total)
   return {
     alternatives,
-    score: connectedTotals.length > 0 ? Math.min(...connectedTotals) : null,
+    score: totals.length > 0 ? Math.min(...totals) : null,
   }
 }
 

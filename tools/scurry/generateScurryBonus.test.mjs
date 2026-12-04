@@ -20,18 +20,37 @@ import {
   meetsScurryBonusConstraints,
   replayScurryWitness,
 } from './generateScurryBonus.mjs'
+import {
+  isSplitStartShape,
+  meetsEmptyBoardConstraints,
+  meetsSplitStartConstraints,
+} from './emptyBoardPuzzles.mjs'
 import { scurryOrientationKey, scurryOrientationTranslationKey } from './scurryCanonical.mjs'
 import { parseSolutionString, solutionStringFor } from './scurryLedgerFormat.mjs'
 import { scoreBonusPuzzle } from './scoreBonusPushes.mjs'
 
+/** Bonus puzzles with starting bugs in a touching cluster: the original Bonus rules apply. */
+const standardBonus = () =>
+  puzzleData.bonus.filter((puzzle) => puzzle.prePlaced.length > 0 && !isSplitStartShape(puzzle))
+/** Bonus puzzles with no starting bugs (see emptyBoardPuzzles.mjs). */
+const emptyBoardBonus = () => puzzleData.bonus.filter((puzzle) => puzzle.prePlaced.length === 0)
+/** Empty-board puzzles copied with their first two bugs given (see emptyBoardPuzzles.mjs). */
+const splitStartBonus = () => puzzleData.bonus.filter(isSplitStartShape)
+/** Every nth empty-board puzzle; solver recomputation is slow enough to sample. */
+const sampleEmptyBoard = (step = 12) => emptyBoardBonus().filter((_, index) => index % step === 0)
+
 describe('Scurry Bonus generator', () => {
   it('caps solution counts at the requested threshold', () => {
-    for (const tier of ['tutorial', 'easy', 'medium', 'hard', 'bonus']) {
-      for (const puzzle of puzzleData[tier]) {
-        expect(countPuzzleSolutionsUpTo(puzzle, 3)).toBe(Math.min(puzzle.solns, 3))
-      }
+    const puzzles = [
+      ...['tutorial', 'easy', 'medium', 'hard'].flatMap((tier) => puzzleData[tier]),
+      ...standardBonus(),
+      ...splitStartBonus(),
+      ...sampleEmptyBoard(),
+    ]
+    for (const puzzle of puzzles) {
+      expect(countPuzzleSolutionsUpTo(puzzle, 3)).toBe(Math.min(puzzle.solns, 3))
     }
-  }, 30_000)
+  }, 60_000)
 
   it('allows a disconnected second solution but requires one connected solution', () => {
     const puzzle = { targets: [1, 2, 3, 4, 5, 6], maxBugs: 4, prePlaced: [1, 2], solns: 2 }
@@ -178,7 +197,7 @@ describe('Scurry Bonus generator', () => {
     expect(
       meetsMinimumPushScore({ targets: [5, 6, 8, 12, 17, 24], maxBugs: 6, prePlaced: [] })
     ).toBe(false)
-    for (const puzzle of puzzleData.bonus) expect(meetsMinimumPushScore(puzzle)).toBe(true)
+    for (const puzzle of standardBonus()) expect(meetsMinimumPushScore(puzzle)).toBe(true)
   })
 
   it('detects pre-placed bugs that never move', () => {
@@ -205,7 +224,7 @@ describe('Scurry Bonus generator', () => {
   it('keeps only qualifying, non-duplicate puzzles in the Bonus ledger', () => {
     // Bonus pool size changes as puzzles are moved between tiers by hand, so only check it is non-empty.
     expect(puzzleData.bonus.length).toBeGreaterThan(0)
-    expect(puzzleData.bonus.every((puzzle) => puzzle.conn >= 1)).toBe(true)
+    expect(standardBonus().every((puzzle) => puzzle.conn >= 1)).toBe(true)
     expect(classifyExistingBonus().removed).toEqual([])
 
     const orientationKeys = new Set()
@@ -213,7 +232,11 @@ describe('Scurry Bonus generator', () => {
 
     for (const tier of ['tutorial', 'easy', 'medium', 'hard', 'bonus']) {
       for (const puzzle of puzzleData[tier]) {
-        if (tier === 'bonus') {
+        if (tier === 'bonus' && puzzle.prePlaced.length === 0) {
+          expect(meetsEmptyBoardConstraints(puzzle)).toBe(true)
+        } else if (tier === 'bonus' && isSplitStartShape(puzzle)) {
+          expect(meetsSplitStartConstraints(puzzle)).toBe(true)
+        } else if (tier === 'bonus') {
           expect(meetsScurryBonusConstraints(puzzle)).toBe(true)
           expect(everyPrePlacedBugMovesInAllSolutions(puzzle)).toBe(true)
         }
@@ -234,9 +257,10 @@ describe('Scurry Bonus generator', () => {
   })
 
   it('records every solution on each Bonus puzzle, connected solutions first', () => {
+    const recomputeFrom = new Set([...standardBonus(), ...splitStartBonus(), ...sampleEmptyBoard()])
     for (const puzzle of puzzleData.bonus) {
       expect(typeof puzzle.solution).toBe('string')
-      expect(puzzle.solution).toBe(solutionStringFor(puzzle))
+      if (recomputeFrom.has(puzzle)) expect(puzzle.solution).toBe(solutionStringFor(puzzle))
       expect(puzzle.score).toBe(scoreBonusPuzzle(puzzle).score)
 
       const alternatives = parseSolutionString(puzzle.solution)
@@ -245,7 +269,9 @@ describe('Scurry Bonus generator', () => {
 
       const connectedFlags = alternatives.map((moves) => isConnectedSolution(puzzle, moves))
       expect(connectedFlags.filter(Boolean)).toHaveLength(puzzle.conn)
-      expect(connectedFlags[0]).toBe(true)
+      // Connected solutions come first; empty-board puzzles and two split-start puzzles
+      // have none.
+      expect(connectedFlags[0]).toBe(puzzle.conn > 0)
       expect(connectedFlags).toEqual([...connectedFlags].sort((a, b) => Number(b) - Number(a)))
 
       for (const moves of alternatives) expect(replayScurryWitness(puzzle, moves)).toBe(true)
@@ -295,7 +321,9 @@ describe('Scurry Bonus generator', () => {
   it('can count surviving puzzles toward the per-combination cap', () => {
     const survivors = classifyExistingBonus().survivors
     const existing = {}
-    for (const puzzle of survivors)
+    // Only the five standard combinations take part; empty-board and split-start puzzles
+    // have their own rules.
+    for (const puzzle of survivors.filter((p) => p.prePlaced.length > 0 && !isSplitStartShape(p)))
       existing[comboKey(puzzle)] = (existing[comboKey(puzzle)] ?? 0) + 1
     // Cap every combination above the fullest one in the ledger; each combination may then
     // only grow until its total (existing + new) reaches the cap.

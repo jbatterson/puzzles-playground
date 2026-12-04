@@ -150,20 +150,26 @@ function validateGame(game, data, errors) {
           `${game.id}: tier "${tier}" puzzle[${i}] conn must be an integer from 0 through solns`,
           errors
         )
-        if (tier === 'bonus') {
-          const solutionPattern = /^\d+(, \d+)*( \| \d+(, \d+)*)*$/
+        // Bonus lists every solution (score >= 1 because each has a connected solution);
+        // other tiers list the single lowest-scoring one.
+        const isBonus = tier === 'bonus'
+        assert(
+          Number.isInteger(puzzle.score) && puzzle.score >= (isBonus ? 1 : 0),
+          `${game.id}: tier "${tier}" puzzle[${i}] score must be ${isBonus ? 'a positive' : 'a non-negative'} integer`,
+          errors
+        )
+        const solutionPattern = /^\d+(, \d+)*( \| \d+(, \d+)*)*$/
+        assert(
+          typeof puzzle.solution === 'string' && solutionPattern.test(puzzle.solution),
+          `${game.id}: tier "${tier}" puzzle[${i}] needs a solution like "18, 25, 12"${isBonus ? ' (alternatives joined by " | ")' : ''}`,
+          errors
+        )
+        if (typeof puzzle.solution === 'string') {
           assert(
-            typeof puzzle.solution === 'string' && solutionPattern.test(puzzle.solution),
-            `${game.id}: tier "${tier}" puzzle[${i}] needs a solution like "18, 25, 12" (alternatives joined by " | ")`,
+            puzzle.solution.split(' | ').length === (isBonus ? puzzle.solns : 1),
+            `${game.id}: tier "${tier}" puzzle[${i}] solution must list ${isBonus ? 'exactly solns alternatives' : 'a single solution'}`,
             errors
           )
-          if (typeof puzzle.solution === 'string') {
-            assert(
-              puzzle.solution.split(' | ').length === puzzle.solns,
-              `${game.id}: tier "${tier}" puzzle[${i}] solution must list exactly solns alternatives`,
-              errors
-            )
-          }
         }
       }
       if (game.id === 'tumblebug' || game.id === 'scuttlebug') {

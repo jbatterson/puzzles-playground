@@ -12,8 +12,14 @@ export interface ScurryPuzzle {
   /** Number of solutions in which every placement pushes an existing bug. */
   conn?: number
   /**
-   * Bonus puzzles only: every solution in ledger orientation, as comma-separated
-   * squares. Two-solution puzzles separate them with " | " (connected solutions first).
+   * Push score of the easiest connected solution (the easiest solution overall when none
+   * is connected). Each placement scores the number of bugs it pushes.
+   */
+  score?: number
+  /**
+   * Solution in ledger orientation, as comma-separated squares. Bonus puzzles list every
+   * solution, separated by " | " (connected first); other tiers list only the
+   * lowest-scoring one.
    */
   solution?: string
 }

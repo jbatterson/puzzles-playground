@@ -1,7 +1,7 @@
 /**
  * Shared formatting for the Scurry puzzle ledger (`puzzlegames/scurry/puzzles.js`).
  * Every tool that rewrites the ledger must use this so optional fields such as
- * `solution` are never dropped.
+ * `score` and `solution` are never dropped.
  */
 import {
   enumeratePuzzleSolutions,
@@ -18,10 +18,10 @@ function compareMoves(a, b) {
 }
 
 /**
- * Every solution as "18, 25, 12". Multiple solutions are joined with " | ",
- * connected solutions first, then in ascending square order.
+ * Every solution, connected ones first and then in ascending square order.
+ * Each entry is `{ moves, connected }`.
  */
-export function solutionStringFor(puzzle) {
+export function orderedSolutions(puzzle) {
   const solutions = enumeratePuzzleSolutions(puzzle).map((moves) => ({
     moves,
     connected: isConnectedSolution(puzzle, moves),
@@ -30,7 +30,17 @@ export function solutionStringFor(puzzle) {
     if (a.connected !== b.connected) return a.connected ? -1 : 1
     return compareMoves(a.moves, b.moves)
   })
+  return solutions
+}
+
+/** Every solution as "18, 25, 12". Multiple solutions are joined with " | ". */
+export function formatOrderedSolutions(solutions) {
   return solutions.map(({ moves }) => moves.join(', ')).join(' | ')
+}
+
+/** Every solution as "18, 25, 12", connected solutions first. */
+export function solutionStringFor(puzzle) {
+  return formatOrderedSolutions(orderedSolutions(puzzle))
 }
 
 /** Parse a ledger `solution` string back into move arrays. */
@@ -47,6 +57,7 @@ export function formatScurryPuzzle(puzzle) {
   let line =
     `{ targets: ${JSON.stringify(puzzle.targets)}, maxBugs: ${puzzle.maxBugs}, ` +
     `prePlaced: ${JSON.stringify(puzzle.prePlaced)}, solns: ${puzzle.solns}, conn: ${puzzle.conn}`
+  if (Number.isInteger(puzzle.score)) line += `, score: ${puzzle.score}`
   if (typeof puzzle.solution === 'string' && puzzle.solution.length) {
     line += `, solution: ${JSON.stringify(puzzle.solution)}`
   }

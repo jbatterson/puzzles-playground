@@ -4,10 +4,13 @@
  * Rules for a Bonus puzzle:
  *   - 1 or 2 ordered solutions
  *   - 6-8 bugs on the solved board
- *   - 3-5 bugs placed by the player and 1-4 pre-placed
+ *   - 4-5 bugs placed by the player and 2-4 pre-placed, with at most 8 bugs in total
+ *     (five types: 4/2, 4/3, 4/4, 5/2, 5/3)
  *   - every pre-placed bug is pushed at least once in every solution
  *   - at least one connected solution (every placement pushes an existing bug); a
  *     second solution is allowed to be disconnected
+ *   - push score of at least MIN_PUSH_SCORE: the lower total of the connected solutions,
+ *     where each placement scores the number of bugs it pushes (scoreBonusPushes.mjs)
  *   - not a duplicate of any other Scurry puzzle (rotation, reflection, translation)
  *
  * Candidates are built with the original architect rules (daily-puzzles
@@ -16,15 +19,20 @@
  * pushed off the board. That makes the generating solution connected by construction.
  *
  * The search rotates through every allowed (placed, pre-placed) combination and
- * stops looking for a combination once it holds --per-combo-cap puzzles.
- * Existing Bonus puzzles that still satisfy the rules are kept and count toward
- * those caps; the rest are removed on --write.
+ * stops looking for a combination once it has found --per-combo-cap new puzzles.
+ * Existing Bonus puzzles that still satisfy the rules are kept; the rest are removed
+ * on --write. By default kept puzzles do not count toward the caps. Pass
+ * --count-existing-in-cap to count them, so the cap becomes the final number of
+ * puzzles of each type in the Bonus tier.
  *
  * Dry run:
- *   npm run generate:scurry-bonus -- --seed=scurry-bonus-v3 --count=20
+ *   npm run generate:scurry-bonus -- --seed=scurry-bonus-v5 --count=36 --per-combo-cap=19 --count-existing-in-cap
  *
  * Replace the Bonus tier with the surviving puzzles plus the new ones:
- *   npm run generate:scurry-bonus -- --seed=scurry-bonus-v3 --count=20 --write
+ *   npm run generate:scurry-bonus -- --seed=scurry-bonus-v5 --count=36 --per-combo-cap=19 --count-existing-in-cap --write
+ *
+ * Pass --allow-shortfall to keep whatever was found when the attempt budget or the
+ * per-combination caps run out before --count puzzles are found.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -43,18 +51,21 @@ import {
 } from '../../puzzlegames/scurry/scurrySolver.ts'
 import puzzleData from '../../puzzlegames/scurry/puzzles.js'
 import { scurryOrientationKey, scurryOrientationTranslationKey } from './scurryCanonical.mjs'
-import { formatScurryLedger, formatScurryPuzzle, solutionStringFor } from './scurryLedgerFormat.mjs'
+import { formatScurryLedger, formatScurryPuzzle } from './scurryLedgerFormat.mjs'
+import { bonusLedgerFields, pushScoreFromSolutions } from './scoreBonusPushes.mjs'
 
 const TIERS = ['tutorial', 'easy', 'medium', 'hard']
 const ALL_SQUARES = Array.from({ length: 25 }, (_, index) => index + 1)
 
 const MIN_TOTAL_BUGS = 6
 const MAX_TOTAL_BUGS = 8
-const MIN_PLACEMENTS = 3
+const MIN_PLACEMENTS = 4
 const MAX_PLACEMENTS = 5
-const MIN_STARTING_BUGS = 1
+const MIN_STARTING_BUGS = 2
 const MAX_STARTING_BUGS = 4
-export const DEFAULT_PER_COMBO_CAP = 5
+export const DEFAULT_PER_COMBO_CAP = 10
+/** Lowest allowed push score (see scoreBonusPushes.mjs); Bonus puzzles below this felt too easy. */
+export const MIN_PUSH_SCORE = 6
 
 /** Every allowed (placed, pre-placed) pairing, in rotation order. */
 export const SCURRY_BONUS_COMBINATIONS = []
@@ -172,6 +183,12 @@ export function meetsScurryBonusConstraints(puzzle) {
   )
 }
 
+/** The easiest connected solution must reach MIN_PUSH_SCORE pushes in total. */
+export function meetsMinimumPushScore(puzzle, solutions = enumeratePuzzleSolutions(puzzle)) {
+  const score = pushScoreFromSolutions(puzzle, solutions)
+  return score !== null && score >= MIN_PUSH_SCORE
+}
+
 /** Every pre-placed bug is pushed at least once in every solution. */
 export function everyPrePlacedBugMovesInAllSolutions(puzzle) {
   const solutions = enumeratePuzzleSolutions(puzzle)
@@ -198,6 +215,7 @@ export function classifyExistingBonus(bonus = puzzleData.bonus || []) {
     if (!(puzzle.conn >= 1)) reasons.push('no connected solution')
     else if (!meetsScurryBonusConstraints(puzzle)) reasons.push('count rules')
     if (!everyPrePlacedBugMovesInAllSolutions(puzzle)) reasons.push('pre-placed bug never moves')
+    if (!meetsMinimumPushScore(puzzle)) reasons.push('push score below minimum')
     if (reasons.length === 0) survivors.push(puzzle)
     else removed.push({ puzzle, reasons })
   }
@@ -219,20 +237,25 @@ function nonBonusPuzzles() {
 }
 
 export function generateScurryBonus({
-  seed = 'scurry-bonus-v3',
+  seed = 'scurry-bonus-v5',
   count = 20,
   maxAttempts = 200_000,
   perComboCap = DEFAULT_PER_COMBO_CAP,
   survivors = classifyExistingBonus().survivors,
+  allowShortfall = false,
+  countSurvivorsInCap = false,
 } = {}) {
   const duplicateKeys = duplicateKeysFor([...nonBonusPuzzles(), ...survivors])
   const seenCandidates = new Set()
   const accepted = []
   const comboKeyOf = (c) => `${c.placements}/${c.startingBugs}`
+  // Caps apply to newly found puzzles unless `countSurvivorsInCap` also counts the kept ones.
   const comboCounts = new Map(SCURRY_BONUS_COMBINATIONS.map((c) => [comboKeyOf(c), 0]))
-  for (const puzzle of survivors) {
-    const key = comboKey(puzzle)
-    comboCounts.set(key, (comboCounts.get(key) ?? 0) + 1)
+  if (countSurvivorsInCap) {
+    for (const puzzle of survivors) {
+      const key = comboKey(puzzle)
+      if (comboCounts.has(key)) comboCounts.set(key, comboCounts.get(key) + 1)
+    }
   }
   const stats = {
     attempts: 0,
@@ -240,6 +263,7 @@ export function generateScurryBonus({
     duplicates: 0,
     tooManySolutions: 0,
     staticPrePlaced: 0,
+    lowPushScore: 0,
     perCombo: Object.fromEntries(
       SCURRY_BONUS_COMBINATIONS.map((c) => [comboKeyOf(c), { attempts: 0, accepted: 0 }])
     ),
@@ -289,6 +313,11 @@ export function generateScurryBonus({
       continue
     }
 
+    if (!meetsMinimumPushScore(built.puzzle)) {
+      stats.lowPushScore += 1
+      continue
+    }
+
     const solns = countPuzzleSolutions(built.puzzle)
     const conn = countConnectedPuzzleSolutions(built.puzzle)
     const puzzle = { ...built.puzzle, solns, conn }
@@ -296,14 +325,14 @@ export function generateScurryBonus({
       continue
     }
 
-    accepted.push({ ...puzzle, solution: solutionStringFor(puzzle), witness: built.witness })
+    accepted.push({ ...puzzle, ...bonusLedgerFields(puzzle), witness: built.witness })
     comboCounts.set(comboKey(puzzle), (comboCounts.get(comboKey(puzzle)) ?? 0) + 1)
     stats.perCombo[comboKeyOf(combination)].accepted += 1
     duplicateKeys.orientation.add(orientationKey)
     duplicateKeys.translation.add(translationKey)
   }
 
-  if (accepted.length !== count) {
+  if (accepted.length !== count && !allowShortfall) {
     throw new Error(
       `Found ${accepted.length}/${count} Scurry Bonus puzzles after ${stats.attempts} attempts`
     )
@@ -321,7 +350,7 @@ function writeBonusTier(survivors, generated) {
   const nextData = {
     ...puzzleData,
     bonus: [...survivors, ...generated.map(({ witness: _witness, ...puzzle }) => puzzle)].map(
-      (puzzle) => ({ ...puzzle, solution: solutionStringFor(puzzle) })
+      (puzzle) => ({ ...puzzle, ...bonusLedgerFields(puzzle) })
     ),
   }
   fs.writeFileSync(tempPath, formatScurryLedger(nextData), 'utf8')
@@ -339,10 +368,12 @@ function readOption(name, fallback) {
 }
 
 function runCli() {
-  const seed = readOption('seed', 'scurry-bonus-v3')
+  const seed = readOption('seed', 'scurry-bonus-v5')
   const count = Number(readOption('count', '20'))
   const maxAttempts = Number(readOption('max-attempts', '200000'))
   const perComboCap = Number(readOption('per-combo-cap', String(DEFAULT_PER_COMBO_CAP)))
+  const allowShortfall = process.argv.includes('--allow-shortfall')
+  const countSurvivorsInCap = process.argv.includes('--count-existing-in-cap')
 
   const { survivors, removed } = classifyExistingBonus()
   console.error(`Existing Bonus: keeping ${survivors.length}, removing ${removed.length}.`)
@@ -350,12 +381,14 @@ function runCli() {
     console.error(`  remove ${formatPuzzle(puzzle)} (${reasons.join(', ')})`)
   }
 
-  const { puzzles, stats, comboCounts } = generateScurryBonus({
+  const { puzzles, stats } = generateScurryBonus({
     seed,
     count,
     maxAttempts,
     perComboCap,
     survivors,
+    allowShortfall,
+    countSurvivorsInCap,
   })
 
   for (const puzzle of puzzles) {
@@ -364,12 +397,19 @@ function runCli() {
   console.error(
     `Found ${puzzles.length} puzzles in ${stats.attempts} attempts ` +
       `(duplicates ${stats.duplicates}, repeated ${stats.repeated}, 3+ solutions ${stats.tooManySolutions}, ` +
-      `unmoved pre-placed bug ${stats.staticPrePlaced}).`
+      `unmoved pre-placed bug ${stats.staticPrePlaced}, push score below ${MIN_PUSH_SCORE} ${stats.lowPushScore}).`
   )
-  console.error('Combination (placed/pre-placed): total puzzles after run, attempts, new')
+  if (puzzles.length < count) {
+    console.error(`Shortfall: found ${puzzles.length} of the ${count} requested puzzles.`)
+  }
+  console.error(
+    'Combination (placed/pre-placed): new found, total in Bonus after run (cap), attempts'
+  )
   for (const [key, info] of Object.entries(stats.perCombo)) {
+    const kept = survivors.filter((puzzle) => comboKey(puzzle) === key).length
     console.error(
-      `  ${key}: ${comboCounts[key]} total, ${info.attempts} attempts, ${info.accepted} new`
+      `  ${key}: ${info.accepted} new, ${kept + info.accepted} total (cap ${perComboCap}` +
+        `${countSurvivorsInCap ? ', counting existing' : ', new only'}), ${info.attempts} attempts`
     )
   }
 

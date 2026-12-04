@@ -78,6 +78,13 @@ const SCURRY_SUITE_MODAL_AFTER_WIN_MS = 300 + 800 + 150
 const SCURRY_POST_WIN_CTA_PULSE_MS = 500 + 300 + 800 + 50
 /** Keep the Bonus rotation independent from the Hard puzzle rotation. */
 const SCURRY_BONUS_DAY_OFFSET = 11
+/**
+ * Rotation offsets for Medium and Hard. Puzzles were appended to the end of both tiers
+ * (Medium 119 -> 127, Hard 134 -> 138); these keep the puzzle shown on 2026-12-03, and
+ * the days around it, exactly as it was before the tiers grew.
+ */
+const SCURRY_MEDIUM_DAY_OFFSET = 41
+const SCURRY_HARD_DAY_OFFSET = 72
 
 function getScurryDifficulty(idx: number): string {
   return idx === BONUS_SLOT ? 'bonus' : (PUZZLE_DIFFICULTY_TIERS[idx] ?? 'unknown')
@@ -166,8 +173,8 @@ function getDailyPuzzles(forcedDateKey: string | null = null): {
   return {
     puzzles: [
       easy.length > 0 ? easy[dayIndex % easy.length] : undefined,
-      medium.length > 0 ? medium[dayIndex % medium.length] : undefined,
-      hard.length > 0 ? hard[dayIndex % hard.length] : undefined,
+      medium.length > 0 ? medium[(dayIndex + SCURRY_MEDIUM_DAY_OFFSET) % medium.length] : undefined,
+      hard.length > 0 ? hard[(dayIndex + SCURRY_HARD_DAY_OFFSET) % hard.length] : undefined,
       bonus.length > 0 ? bonus[(dayIndex + SCURRY_BONUS_DAY_OFFSET) % bonus.length] : undefined,
     ],
     key,

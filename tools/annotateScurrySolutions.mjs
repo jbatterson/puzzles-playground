@@ -4,8 +4,9 @@
  * Dry run:
  *   npm run annotate:scurry-solutions
  *
- * Rewrite puzzles.js with `solns` and connected-solution `conn` fields (plus a
- * `solution` string on every Bonus puzzle):
+ * Rewrite puzzles.js with `solns` and connected-solution `conn` fields, plus `solution`
+ * and `score` on every puzzle. Bonus lists every solution; other tiers list the single
+ * lowest-scoring connected solution (or lowest-scoring solution when none is connected):
  *   npm run annotate:scurry-solutions -- --write
  */
 import fs from 'node:fs'
@@ -15,11 +16,8 @@ import {
   countPuzzleSolutions,
 } from '../puzzlegames/scurry/scurrySolver.ts'
 import puzzleData from '../puzzlegames/scurry/puzzles.js'
-import {
-  SCURRY_LEDGER_TIERS,
-  formatScurryLedger,
-  solutionStringFor,
-} from './scurry/scurryLedgerFormat.mjs'
+import { SCURRY_LEDGER_TIERS, formatScurryLedger } from './scurry/scurryLedgerFormat.mjs'
+import { bonusLedgerFields, lowestScoringSolutionFields } from './scurry/scoreBonusPushes.mjs'
 
 const TIERS = SCURRY_LEDGER_TIERS
 const repoRoot = path.resolve(import.meta.dirname, '..')
@@ -57,7 +55,12 @@ for (const tier of TIERS) {
     }
     totalPuzzles += 1
     const annotatedPuzzle = { ...puzzle, solns, conn }
-    if (tier === 'bonus') annotatedPuzzle.solution = solutionStringFor(annotatedPuzzle)
+    Object.assign(
+      annotatedPuzzle,
+      tier === 'bonus'
+        ? bonusLedgerFields(annotatedPuzzle)
+        : lowestScoringSolutionFields(annotatedPuzzle)
+    )
     return annotatedPuzzle
   })
 }
@@ -82,5 +85,5 @@ if (shouldWrite) {
   fs.writeFileSync(puzzlesPath, formatScurryLedger(annotated), 'utf8')
   console.log(`Wrote ${path.relative(repoRoot, puzzlesPath)}.`)
 } else {
-  console.log('Dry run only. Pass --write to add solns and conn fields to the ledger.')
+  console.log('Dry run only. Pass --write to update solns, conn, solution, and score fields.')
 }

@@ -256,7 +256,7 @@ describe('ScurrySolver', () => {
 
   describe('enumeratePuzzleSolutions and pre-placed bug movement', () => {
     it('lists the same ordered solutions the counter finds', () => {
-      const hard97 = puzzleData.hard[96]!
+      const hard97 = puzzleData.hard.find((puzzle) => puzzle.targets.join() === '2,4,5,9,15,17,19')!
       expect(enumeratePuzzleSolutions(hard97)).toEqual([
         [19, 3, 2, 17],
         [19, 3, 17, 2],
@@ -272,7 +272,7 @@ describe('ScurrySolver', () => {
     })
 
     it('reports each pre-placed bug as moved when it is pushed', () => {
-      const hard97 = puzzleData.hard[96]!
+      const hard97 = puzzleData.hard.find((puzzle) => puzzle.targets.join() === '2,4,5,9,15,17,19')!
       for (const moves of enumeratePuzzleSolutions(hard97)) {
         expect(prePlacedBugMovement(hard97, moves)).toEqual([true, true, true])
       }
@@ -280,7 +280,9 @@ describe('ScurrySolver', () => {
     })
 
     it('flags a pre-placed bug that never moves', () => {
-      const hard23 = puzzleData.hard[22]!
+      const hard23 = puzzleData.hard.find(
+        (puzzle) => puzzle.targets.join() === '5,7,9,13,15,18,25'
+      )!
       const [moves] = enumeratePuzzleSolutions(hard23)
       const movement = prePlacedBugMovement(hard23, moves!)
       expect(movement[hard23.prePlaced.indexOf(18)]).toBe(false)

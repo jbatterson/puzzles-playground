@@ -23,15 +23,28 @@ import {
 import {
   isSplitStartShape,
   meetsEmptyBoardConstraints,
+  meetsSevenBugSplitConstraints,
   meetsSplitStartConstraints,
+  sevenBugSplitPuzzlesIn,
 } from './emptyBoardPuzzles.mjs'
 import { scurryOrientationKey, scurryOrientationTranslationKey } from './scurryCanonical.mjs'
-import { parseSolutionString, solutionStringFor } from './scurryLedgerFormat.mjs'
-import { scoreBonusPuzzle } from './scoreBonusPushes.mjs'
+import {
+  parseSolutionString,
+  solutionStringFor,
+  storesSingleSolution,
+} from './scurryLedgerFormat.mjs'
+import { bonusLedgerFields, scoreBonusPuzzle } from './scoreBonusPushes.mjs'
 
+/** 7-bug empty boards with their first 2 or 3 placements given (see emptyBoardPuzzles.mjs). */
+const sevenBugSplitBonus = () => [...sevenBugSplitPuzzlesIn(puzzleData.bonus)]
 /** Bonus puzzles with starting bugs in a touching cluster: the original Bonus rules apply. */
-const standardBonus = () =>
-  puzzleData.bonus.filter((puzzle) => puzzle.prePlaced.length > 0 && !isSplitStartShape(puzzle))
+const standardBonus = () => {
+  const sevenBugSplit = sevenBugSplitPuzzlesIn(puzzleData.bonus)
+  return puzzleData.bonus.filter(
+    (puzzle) =>
+      puzzle.prePlaced.length > 0 && !isSplitStartShape(puzzle) && !sevenBugSplit.has(puzzle)
+  )
+}
 /** Bonus puzzles with no starting bugs (see emptyBoardPuzzles.mjs). */
 const emptyBoardBonus = () => puzzleData.bonus.filter((puzzle) => puzzle.prePlaced.length === 0)
 /** Empty-board puzzles copied with their first two bugs given (see emptyBoardPuzzles.mjs). */
@@ -45,6 +58,7 @@ describe('Scurry Bonus generator', () => {
       ...['tutorial', 'easy', 'medium', 'hard'].flatMap((tier) => puzzleData[tier]),
       ...standardBonus(),
       ...splitStartBonus(),
+      ...sevenBugSplitBonus(),
       ...sampleEmptyBoard(),
     ]
     for (const puzzle of puzzles) {
@@ -201,10 +215,12 @@ describe('Scurry Bonus generator', () => {
   })
 
   it('detects pre-placed bugs that never move', () => {
-    // Hard 97: all three starting bugs are pushed in both solutions.
-    expect(everyPrePlacedBugMovesInAllSolutions(puzzleData.hard[96])).toBe(true)
-    // Hard 23: the bug on square 18 never moves.
-    expect(everyPrePlacedBugMovesInAllSolutions(puzzleData.hard[22])).toBe(false)
+    const byTargets = (squares) =>
+      puzzleData.hard.find((puzzle) => puzzle.targets.join() === squares)
+    // All three starting bugs are pushed in both solutions.
+    expect(everyPrePlacedBugMovesInAllSolutions(byTargets('2,4,5,9,15,17,19'))).toBe(true)
+    // The bug on square 18 never moves.
+    expect(everyPrePlacedBugMovesInAllSolutions(byTargets('5,7,9,13,15,18,25'))).toBe(false)
   })
 
   it('keeps the ledger unchanged in the default dry-run mode', () => {
@@ -230,10 +246,13 @@ describe('Scurry Bonus generator', () => {
     const orientationKeys = new Set()
     const translationKeys = new Set()
 
+    const sevenBugSplit = sevenBugSplitPuzzlesIn(puzzleData.bonus)
     for (const tier of ['tutorial', 'easy', 'medium', 'hard', 'bonus']) {
       for (const puzzle of puzzleData[tier]) {
         if (tier === 'bonus' && puzzle.prePlaced.length === 0) {
           expect(meetsEmptyBoardConstraints(puzzle)).toBe(true)
+        } else if (tier === 'bonus' && sevenBugSplit.has(puzzle)) {
+          expect(meetsSevenBugSplitConstraints(puzzle)).toBe(true)
         } else if (tier === 'bonus' && isSplitStartShape(puzzle)) {
           expect(meetsSplitStartConstraints(puzzle)).toBe(true)
         } else if (tier === 'bonus') {
@@ -256,30 +275,47 @@ describe('Scurry Bonus generator', () => {
     }
   })
 
-  it('records every solution on each Bonus puzzle, connected solutions first', () => {
-    const recomputeFrom = new Set([...standardBonus(), ...splitStartBonus(), ...sampleEmptyBoard()])
+  it('records every solution on each Bonus puzzle (or the lowest-scoring one on 7-bug puzzles with 3+)', () => {
+    const recomputeFrom = new Set([
+      ...standardBonus(),
+      ...splitStartBonus(),
+      ...sevenBugSplitBonus(),
+      ...sampleEmptyBoard(),
+    ])
     for (const puzzle of puzzleData.bonus) {
       expect(typeof puzzle.solution).toBe('string')
-      if (recomputeFrom.has(puzzle)) expect(puzzle.solution).toBe(solutionStringFor(puzzle))
+      const singleOnly = storesSingleSolution(puzzle)
+      if (recomputeFrom.has(puzzle)) {
+        expect(puzzle.solution).toBe(
+          singleOnly ? bonusLedgerFields(puzzle).solution : solutionStringFor(puzzle)
+        )
+      }
       expect(puzzle.score).toBe(scoreBonusPuzzle(puzzle).score)
 
       const alternatives = parseSolutionString(puzzle.solution)
-      expect(alternatives).toHaveLength(puzzle.solns)
-      expect(new Set(alternatives.map((moves) => moves.join(','))).size).toBe(puzzle.solns)
+      const expectedAlternatives = singleOnly ? 1 : puzzle.solns
+      expect(alternatives).toHaveLength(expectedAlternatives)
+      expect(new Set(alternatives.map((moves) => moves.join(','))).size).toBe(expectedAlternatives)
 
       const connectedFlags = alternatives.map((moves) => isConnectedSolution(puzzle, moves))
-      expect(connectedFlags.filter(Boolean)).toHaveLength(puzzle.conn)
-      // Connected solutions come first; empty-board puzzles and two split-start puzzles
-      // have none.
+      expect(connectedFlags.filter(Boolean)).toHaveLength(
+        singleOnly ? Math.min(puzzle.conn, 1) : puzzle.conn
+      )
+      // Connected solutions come first; empty-board puzzles have none, and every Bonus
+      // puzzle with starting bugs has at least one.
       expect(connectedFlags[0]).toBe(puzzle.conn > 0)
       expect(connectedFlags).toEqual([...connectedFlags].sort((a, b) => Number(b) - Number(a)))
 
       for (const moves of alternatives) expect(replayScurryWitness(puzzle, moves)).toBe(true)
     }
-  })
+  }, 60_000)
 
   it('formats solutions as comma-separated squares joined by " | "', () => {
-    expect(solutionStringFor(puzzleData.hard[96])).toBe('19, 3, 2, 17 | 19, 3, 17, 2')
+    expect(
+      solutionStringFor(
+        puzzleData.hard.find((puzzle) => puzzle.targets.join() === '2,4,5,9,15,17,19')
+      )
+    ).toBe('19, 3, 2, 17 | 19, 3, 17, 2')
   })
 
   it('rotates through combinations and stops filling a combination at the cap', () => {
@@ -322,8 +358,11 @@ describe('Scurry Bonus generator', () => {
     const survivors = classifyExistingBonus().survivors
     const existing = {}
     // Only the five standard combinations take part; empty-board and split-start puzzles
-    // have their own rules.
-    for (const puzzle of survivors.filter((p) => p.prePlaced.length > 0 && !isSplitStartShape(p)))
+    // (6-bug and 7-bug) have their own rules.
+    const sevenBugSplit = sevenBugSplitPuzzlesIn(puzzleData.bonus)
+    for (const puzzle of survivors.filter(
+      (p) => p.prePlaced.length > 0 && !isSplitStartShape(p) && !sevenBugSplit.has(p)
+    ))
       existing[comboKey(puzzle)] = (existing[comboKey(puzzle)] ?? 0) + 1
     // Cap every combination above the fullest one in the ledger; each combination may then
     // only grow until its total (existing + new) reaches the cap.

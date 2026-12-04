@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import puzzleData from '../../puzzlegames/scurry/puzzles.js'
 import { applyMove, toMask } from '../../puzzlegames/scurry/scurrySolver.ts'
-import { parseSolutionString } from './scurryLedgerFormat.mjs'
+import { parseSolutionString, storesSingleSolution } from './scurryLedgerFormat.mjs'
 import {
   bonusLedgerFields,
   lowestScoringSolutionFields,
@@ -84,9 +84,11 @@ describe('scoreBonusPuzzle', () => {
   it('scores every Bonus solution as solved and reports connected solutions correctly', () => {
     for (const puzzle of puzzleData.bonus) {
       const { alternatives, score } = scoreBonusPuzzle(puzzle)
-      expect(alternatives).toHaveLength(puzzle.solns)
+      expect(alternatives).toHaveLength(storesSingleSolution(puzzle) ? 1 : puzzle.solns)
       expect(alternatives.every((alt) => alt.solved)).toBe(true)
-      expect(alternatives.filter((alt) => alt.connected)).toHaveLength(puzzle.conn)
+      // A single listed solution is a connected one whenever the puzzle has any.
+      const connectedListed = storesSingleSolution(puzzle) ? Math.min(puzzle.conn, 1) : puzzle.conn
+      expect(alternatives.filter((alt) => alt.connected)).toHaveLength(connectedListed)
       expect(score).not.toBeNull()
     }
   })

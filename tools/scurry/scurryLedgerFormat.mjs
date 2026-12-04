@@ -33,6 +33,15 @@ export function orderedSolutions(puzzle) {
   return solutions
 }
 
+/**
+ * True when a Bonus puzzle lists only its lowest-scoring solution: 7-bug boards (from the
+ * 7-bug empty-board search) that have more than 2 solutions. Every other Bonus puzzle lists
+ * all of its solutions.
+ */
+export function storesSingleSolution(puzzle) {
+  return puzzle.targets.length === 7 && puzzle.solns > 2
+}
+
 /** Every solution as "18, 25, 12". Multiple solutions are joined with " | ". */
 export function formatOrderedSolutions(solutions) {
   return solutions.map(({ moves }) => moves.join(', ')).join(' | ')

@@ -21,9 +21,9 @@
  * The search rotates through every allowed (placed, pre-placed) combination and
  * stops looking for a combination once it has found --per-combo-cap new puzzles.
  * Existing Bonus puzzles that still satisfy the rules are kept; the rest are removed
- * on --write. Empty-board puzzles (no starting bugs) and split-start puzzles (an empty-board
- * puzzle with its first two bugs given), both added by emptyBoardPuzzles.mjs, are kept when
- * they meet their own rules. By default kept puzzles do not count toward the caps. Pass
+ * on --write. Empty-board puzzles (no starting bugs), split-start puzzles (an empty-board
+ * puzzle with its first two bugs given), and 7-bug split-start puzzles (first 2 or 3 bugs
+ * given), all added by emptyBoardPuzzles.mjs, are kept when they meet their own rules. By default kept puzzles do not count toward the caps. Pass
  * --count-existing-in-cap to count them, so the cap becomes the final number of
  * puzzles of each type in the Bonus tier.
  *
@@ -53,9 +53,13 @@ import {
 } from '../../puzzlegames/scurry/scurrySolver.ts'
 import puzzleData from '../../puzzlegames/scurry/puzzles.js'
 import {
+  SEVEN_BUG_MAX_STATIC_START,
   isSplitStartShape,
   meetsEmptyBoardConstraints,
+  meetsSevenBugSplitConstraints,
   meetsSplitStartConstraints,
+  mostStaticStartingBugs,
+  sevenBugSplitPuzzlesIn,
 } from './emptyBoardPuzzles.mjs'
 import { scurryOrientationKey, scurryOrientationTranslationKey } from './scurryCanonical.mjs'
 import { formatScurryLedger, formatScurryPuzzle } from './scurryLedgerFormat.mjs'
@@ -217,7 +221,20 @@ export function replayScurryWitness(puzzle, witness) {
 export function classifyExistingBonus(bonus = puzzleData.bonus || []) {
   const survivors = []
   const removed = []
+  const sevenBugSplit = sevenBugSplitPuzzlesIn(bonus)
   for (const puzzle of bonus) {
+    // 7-bug empty boards with their first 2 or 3 placements given (see emptyBoardPuzzles.mjs).
+    if (sevenBugSplit.has(puzzle)) {
+      if (
+        meetsSevenBugSplitConstraints(puzzle) &&
+        mostStaticStartingBugs(puzzle) <= SEVEN_BUG_MAX_STATIC_START
+      ) {
+        survivors.push(puzzle)
+      } else {
+        removed.push({ puzzle, reasons: ['7-bug split-start rules'] })
+      }
+      continue
+    }
     // Empty-board puzzles (no starting bugs) follow their own rules; see emptyBoardPuzzles.mjs.
     if (puzzle.prePlaced.length === 0) {
       if (meetsEmptyBoardConstraints(puzzle)) survivors.push(puzzle)
@@ -272,9 +289,10 @@ export function generateScurryBonus({
   // Caps apply to newly found puzzles unless `countSurvivorsInCap` also counts the kept ones.
   const comboCounts = new Map(SCURRY_BONUS_COMBINATIONS.map((c) => [comboKeyOf(c), 0]))
   if (countSurvivorsInCap) {
+    const sevenBugSplit = sevenBugSplitPuzzlesIn(puzzleData.bonus || [])
     for (const puzzle of survivors) {
-      // Split-start puzzles share the 4/2 label but are not part of the standard 4/2 type.
-      if (isSplitStartShape(puzzle)) continue
+      // Split-start puzzles share a standard label (4/2, 5/2, 4/3) but are not standard types.
+      if (isSplitStartShape(puzzle) || sevenBugSplit.has(puzzle)) continue
       const key = comboKey(puzzle)
       if (comboCounts.has(key)) comboCounts.set(key, comboCounts.get(key) + 1)
     }
@@ -428,8 +446,10 @@ function runCli() {
     'Combination (placed/pre-placed): new found, total in Bonus after run (cap), attempts'
   )
   for (const [key, info] of Object.entries(stats.perCombo)) {
+    const sevenBugSplit = sevenBugSplitPuzzlesIn(puzzleData.bonus || [])
     const kept = survivors.filter(
-      (puzzle) => comboKey(puzzle) === key && !isSplitStartShape(puzzle)
+      (puzzle) =>
+        comboKey(puzzle) === key && !isSplitStartShape(puzzle) && !sevenBugSplit.has(puzzle)
     ).length
     console.error(
       `  ${key}: ${info.accepted} new, ${kept + info.accepted} total (cap ${perComboCap}` +

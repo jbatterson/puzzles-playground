@@ -17,6 +17,7 @@ import {
   formatOrderedSolutions,
   orderedSolutions,
   parseSolutionString,
+  storesSingleSolution,
 } from './scurryLedgerFormat.mjs'
 
 const GRID = 5
@@ -109,6 +110,9 @@ export function pushScoreFromSolutions(puzzle, solutions) {
  */
 export function bonusLedgerFields(puzzle) {
   const solutions = orderedSolutions(puzzle)
+  if (storesSingleSolution({ ...puzzle, solns: solutions.length })) {
+    return lowestScoringSolutionFields(puzzle)
+  }
   if (solutions.length === 0) {
     throw new Error('Bonus puzzle has no solution to score')
   }

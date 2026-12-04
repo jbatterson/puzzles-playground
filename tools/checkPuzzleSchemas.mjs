@@ -165,9 +165,12 @@ function validateGame(game, data, errors) {
           errors
         )
         if (typeof puzzle.solution === 'string') {
+          // 7-bug Bonus puzzles with more than 2 solutions list only the lowest-scoring one.
+          // Keep in sync with storesSingleSolution in tools/scurry/scurryLedgerFormat.mjs.
+          const listsSingle = !isBonus || (puzzle.targets.length === 7 && puzzle.solns > 2)
           assert(
-            puzzle.solution.split(' | ').length === (isBonus ? puzzle.solns : 1),
-            `${game.id}: tier "${tier}" puzzle[${i}] solution must list ${isBonus ? 'exactly solns alternatives' : 'a single solution'}`,
+            puzzle.solution.split(' | ').length === (listsSingle ? 1 : puzzle.solns),
+            `${game.id}: tier "${tier}" puzzle[${i}] solution must list ${listsSingle ? 'a single solution' : 'exactly solns alternatives'}`,
             errors
           )
         }

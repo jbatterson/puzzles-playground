@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "check:header-parity": "node tools/checkHeaderParity.mjs",
+    "check:honeycombs-complement": "node tools/honeycombs/checkComplementCollisions.mjs",
+    "label:honeycombs": "node tools/honeycombs/labelAmbiguousGaps.mjs --write",
     "check:puzzle-schemas": "node --import ./tools/registerSharedContractsResolve.mjs tools/checkPuzzleSchemas.mjs",
     "canonicalize:rolypoly": "node --import ./tools/registerSharedContractsResolve.mjs tools/rolypoly/canonicalizeRolyPolySolutions.mjs",
     "dedupe:rolypoly": "node --import ./tools/registerSharedContractsResolve.mjs tools/rolypoly/dedupeRolyPolyPuzzles.mjs",

@@ -74,6 +74,22 @@ function formatRolyPolyPuzzleForPuzzlesJs(puzzle) {
   return line
 }
 
+/** Honeycombs — matches puzzlegames/honeycombs/puzzles.js one-liners */
+function formatHoneycombPuzzleForPuzzlesJs(puzzle) {
+  if (!puzzle || typeof puzzle !== 'object') return JSON.stringify(puzzle)
+  const { size, clues, ambGaps, ambCells } = puzzle
+  if (typeof size !== 'string' || !Array.isArray(clues)) return JSON.stringify(puzzle)
+  const tripleStr = (t) => {
+    if (!Array.isArray(t) || t.length < 3) return JSON.stringify(t)
+    return `[${t[0]}, ${t[1]}, ${t[2]}]`
+  }
+  const metrics =
+    Number.isInteger(ambGaps) && Number.isInteger(ambCells)
+      ? `, ambGaps: ${ambGaps}, ambCells: ${ambCells}`
+      : ''
+  return `{ size: '${size}', clues: [${clues.map(tripleStr).join(', ')}]${metrics} }`
+}
+
 /** Tumblebug / Scuttlebug — compact cell objects */
 function formatTetrominoPushPuzzleForPuzzlesJs(puzzle, { expectBall }) {
   if (!puzzle || typeof puzzle !== 'object') return null
@@ -140,6 +156,9 @@ export function formatCurateClipboard(
     case 'sumtiles':
     case 'productiles':
       line2 = formatTilePuzzleForPuzzlesJs(puzzle)
+      break
+    case 'honeycombs':
+      line2 = formatHoneycombPuzzleForPuzzlesJs(puzzle)
       break
     case 'rolypoly':
       line2 = formatRolyPolyPuzzleForPuzzlesJs(puzzle)

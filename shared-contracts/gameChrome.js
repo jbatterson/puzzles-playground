@@ -5,6 +5,7 @@ export const GAME_KEYS = Object.freeze({
   SCURRY: 'scurry',
   TUMBLEBUG: 'tumblebug',
   SCUTTLEBUG: 'scuttlebug',
+  HONEYCOMBS: 'honeycombs',
 })
 
 const GAME_CHROME = Object.freeze({
@@ -14,6 +15,7 @@ const GAME_CHROME = Object.freeze({
   [GAME_KEYS.SCURRY]: { title: 'Scurry', showStats: true },
   [GAME_KEYS.TUMBLEBUG]: { title: 'Tumblebug', showStats: true },
   [GAME_KEYS.SCUTTLEBUG]: { title: 'Scuttlebug', showStats: true },
+  [GAME_KEYS.HONEYCOMBS]: { title: 'Honeycombs', showStats: true },
 })
 
 export function getGameChrome(gameKey) {

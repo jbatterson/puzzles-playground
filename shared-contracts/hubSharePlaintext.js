@@ -32,6 +32,7 @@ const GAME_TITLES = Object.freeze({
   scurry: 'Scurry',
   tumblebug: 'Tumblebug',
   scuttlebug: 'Scuttlebug',
+  honeycombs: 'Honeycombs',
 })
 
 /** Hub tile order for aggregate share. */

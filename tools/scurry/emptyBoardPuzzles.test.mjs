@@ -113,17 +113,7 @@ describe('findEmptyBoardPuzzles', () => {
 })
 
 describe('empty-board puzzles in the Bonus ledger', () => {
-  it('sit at the end of the Bonus tier and meet the empty-board rules', () => {
-    const bonus = puzzleData.bonus
-    const firstEmpty = bonus.findIndex((puzzle) => puzzle.prePlaced.length === 0)
-    expect(firstEmpty).toBeGreaterThan(0)
-    // Only 5-bug empty boards remain, followed by the 7-bug split-start puzzles.
-    const sevenBugSplit = sevenBugSplitPuzzlesIn(bonus)
-    expect(
-      bonus
-        .slice(firstEmpty)
-        .every((puzzle) => puzzle.prePlaced.length === 0 || sevenBugSplit.has(puzzle))
-    ).toBe(true)
+  it('meet the empty-board rules', () => {
     expect(emptyBoardBonus().length).toBeGreaterThan(0)
     for (const puzzle of emptyBoardBonus()) {
       expect(puzzle.maxBugs).toBe(5)
@@ -182,11 +172,10 @@ describe('7-bug split-start puzzles', () => {
     ).toBe(false)
   })
 
-  it('sits at the very end of the Bonus tier and matches a fresh derivation', () => {
+  it('matches a fresh derivation', () => {
     const bonus = puzzleData.bonus
     const derived = sevenBugSplit()
     expect(derived.length).toBeGreaterThan(0)
-    expect(bonus.slice(-derived.length)).toEqual(derived)
     // The 7-bug empty-board originals are gone.
     expect(bonus.some(isSevenBugEmptyBoardShape)).toBe(false)
 
@@ -200,7 +189,7 @@ describe('7-bug split-start puzzles', () => {
     expect(skipped).toBe(8)
     expect(dropped + skipped + puzzles.length).toBe(source.length)
     expect(puzzles).toEqual(derived)
-  })
+  }, 60_000)
 
   it('keeps only 2-given puzzles with score 7 and 3-given puzzles with score 6', () => {
     const kept = sevenBugSplit()

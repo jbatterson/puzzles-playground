@@ -10,6 +10,7 @@ import RolyPolyIcon from './shared/icons/RolyPolyIcon.jsx'
 import TumblebugIcon from './shared/icons/TumblebugIcon.jsx'
 import ScuttlebugIcon from './shared/icons/ScuttlebugIcon.jsx'
 import BugIcon from './shared/icons/BugIcon.tsx'
+import HoneycombsIcon from './shared/icons/HoneycombsIcon.jsx'
 import DiceFace from './shared/DiceFace.jsx'
 import { HubDiceStar, HubDiceCheck } from './shared/HubDiceStar.jsx'
 import { PUZZLE_SUITE_INK, PUZZLE_SUITE_SURFACE_INCOMPLETE } from '@shared-contracts/chromeUi.js'
@@ -148,6 +149,13 @@ const GAMES = [
     Icon: BugIcon,
     title: 'Scurry',
     desc: 'Place bugs to fill every target square.',
+  },
+  {
+    key: 'honeycombs',
+    href: `${base}puzzlegames/honeycombs/`,
+    Icon: HoneycombsIcon,
+    title: 'Honeycombs',
+    desc: 'Fill each honeycomb to form a connected path.',
   },
 ]
 

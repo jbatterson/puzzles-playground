@@ -43,6 +43,12 @@ const GAMES = [
     keys: ['targets', 'maxBugs', 'prePlaced'],
   },
   {
+    id: 'honeycombs',
+    rel: 'puzzlegames/honeycombs/puzzles.js',
+    tiers: ['tutorial', 'easy', 'medium', 'hard', 'bonus'],
+    keys: ['size', 'clues'],
+  },
+  {
     id: 'tumblebug',
     rel: 'puzzlegames/tumblebug/puzzles.js',
     tiers: ['tutorial', 'easy', 'medium', 'hard'],
@@ -55,6 +61,8 @@ const GAMES = [
     keys: ['pieces', 'player', ['target', 'hole']],
   },
 ]
+
+const HONEYCOMB_SIZES = new Set(['small', 'medium', 'large'])
 
 let cacheNonce = 0
 
@@ -99,6 +107,32 @@ function validateGame(game, data, errors) {
           `${game.id}: tier "${tier}" puzzle[${i}] missing key ${names.map((n) => `"${n}"`).join(' or ')}`,
           errors
         )
+      }
+      if (game.id === 'honeycombs') {
+        assert(
+          typeof puzzle.size === 'string' && HONEYCOMB_SIZES.has(puzzle.size),
+          `${game.id}: tier "${tier}" puzzle[${i}].size must be small|medium|large`,
+          errors
+        )
+        assert(
+          Array.isArray(puzzle.clues),
+          `${game.id}: tier "${tier}" puzzle[${i}].clues must be an array`,
+          errors
+        )
+        // Optional difficulty metrics: both or neither, non-negative integers.
+        assert(
+          'ambGaps' in puzzle === 'ambCells' in puzzle,
+          `${game.id}: tier "${tier}" puzzle[${i}] needs both ambGaps and ambCells, or neither`,
+          errors
+        )
+        for (const key of ['ambGaps', 'ambCells']) {
+          if (!(key in puzzle)) continue
+          assert(
+            Number.isInteger(puzzle[key]) && puzzle[key] >= 0,
+            `${game.id}: tier "${tier}" puzzle[${i}].${key} must be a non-negative integer`,
+            errors
+          )
+        }
       }
       if (game.id === 'rolypoly') {
         assert(

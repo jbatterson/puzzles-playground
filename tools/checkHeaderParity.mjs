@@ -16,6 +16,7 @@ const suiteFiles = [
   'puzzlegames/scurry/scurry.tsx',
   'puzzlegames/tumblebug/tumblebug.jsx',
   'puzzlegames/scuttlebug/scuttlebug.jsx',
+  'puzzlegames/honeycombs/honeycombs.tsx',
 ]
 
 for (const relPath of suiteFiles) {

@@ -71,6 +71,7 @@ export default defineConfig(({ mode }) => {
           scurry: 'puzzlegames/scurry/index.html',
           tumblebug: 'puzzlegames/tumblebug/index.html',
           scuttlebug: 'puzzlegames/scuttlebug/index.html',
+          honeycombs: 'puzzlegames/honeycombs/index.html',
         },
       },
     },

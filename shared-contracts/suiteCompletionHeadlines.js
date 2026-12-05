@@ -12,6 +12,7 @@ export const SUITE_COMPLETION_HEADLINES = Object.freeze({
   [GAME_KEYS.SUMTILES]: Object.freeze(['AWE-SUM!']),
   [GAME_KEYS.PRODUCTILES]: Object.freeze(['PRODUCTIVE!']),
   [GAME_KEYS.SCURRY]: Object.freeze(['SCURRY!']),
+  [GAME_KEYS.HONEYCOMBS]: Object.freeze(['HEX-CELLENT!']),
   [GAME_KEYS.TUMBLEBUG]: Object.freeze([
     'You Dung Good!',
     "What's Done is Dung!",

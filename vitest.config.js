@@ -19,6 +19,7 @@ export default defineConfig({
     include: [
       'shared-contracts/__tests__/**/*.test.js',
       'puzzlegames/scurry/**/*.test.ts',
+      'puzzlegames/honeycombs/**/*.test.ts',
       'tools/**/*.test.mjs',
     ],
   },

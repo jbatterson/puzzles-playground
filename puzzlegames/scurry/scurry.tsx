@@ -63,6 +63,7 @@ import {
   getDayIndex,
 } from '@shared-contracts/dailyPuzzleDate'
 import { consumePerfectSolveIntro } from '@shared-contracts/perfectSolveIntro'
+import { safeSetItem } from '@shared-contracts/safeStorage.js'
 import {
   trackAnalyticsEvent,
   START_PUZZLE,
@@ -221,7 +222,8 @@ function markComplete(dateKey: string, idx: number, isPerfect: boolean): void {
   const key = `scurry:${dateKey}:${idx}`
   const existing = localStorage.getItem(key)
   if (existing === '1' || existing === '2') return
-  localStorage.setItem(key, isPerfect ? '2' : '1')
+  // Quota-safe: a full localStorage must not lose the win.
+  safeSetItem(key, isPerfect ? '2' : '1')
 }
 
 function scurryWipKey(dateKey: string, idx: number): string {
@@ -284,14 +286,11 @@ function saveScurryWip(
 ): void {
   const fp = scurryLevelFingerprint(level)
   if (!fp) return
-  try {
-    localStorage.setItem(
-      scurryWipKey(dateKey, idx),
-      JSON.stringify({ v: 1, fp, bugs, bugsPlacedCount, history, usedUndoOrReset })
-    )
-  } catch {
-    // ignore
-  }
+  // safeSetItem frees past-day resume boards if storage is full; never throws.
+  safeSetItem(
+    scurryWipKey(dateKey, idx),
+    JSON.stringify({ v: 1, fp, bugs, bugsPlacedCount, history, usedUndoOrReset })
+  )
 }
 
 // ── Bug component ────────────────────────────────────────────────────────────

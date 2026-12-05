@@ -1,12 +1,12 @@
 /**
  * localStorage writes that survive a full storage quota.
  *
- * Browsers cap storage per site. When a write fails, drop stale `:gameState` resume blobs
+ * Browsers cap storage per site. When a write fails, drop stale resume blobs (`:gameState`, `:wip`)
  * and retry; for progress keys (completions, moves), also drop the remaining resume blobs.
  * Completion, moves, timer, and prefs keys are never removed to make room.
  */
 
-import { pruneStaleGameStateStorage } from './pruneGameStateStorage.js'
+import { isResumeBlobKey, pruneStaleGameStateStorage } from './pruneGameStateStorage.js'
 
 export const STORAGE_WRITE_FAILURE_KEY = 'storage:lastWriteFailure'
 
@@ -24,7 +24,7 @@ function removeGameStateBlobs(exceptKey) {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i)
-      if (k && k !== exceptKey && k.endsWith(':gameState')) toRemove.push(k)
+      if (k && k !== exceptKey && isResumeBlobKey(k)) toRemove.push(k)
     }
   } catch {
     return
@@ -47,7 +47,7 @@ export function safeSetItem(key, value) {
   if (tryWrite(key, value)) return true
   pruneStaleGameStateStorage()
   if (tryWrite(key, value)) return true
-  if (!key.endsWith(':gameState')) {
+  if (!isResumeBlobKey(key)) {
     removeGameStateBlobs(key)
     if (tryWrite(key, value)) return true
   }

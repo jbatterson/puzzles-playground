@@ -13,6 +13,7 @@ import type {
 
 import { BONUS_SLOT } from '@shared-contracts/bonusPuzzle'
 import { PUZZLE_DIFFICULTY_TIERS } from '@shared-contracts/mixpanel.js'
+import { safeSetItem } from '@shared-contracts/safeStorage.js'
 
 const GAME_STATE_VERSION = 1
 
@@ -82,7 +83,8 @@ export function saveGameState({
       cells: cells.map((c) => ({ row: c.row, col: c.col, value: c.value, isClue: !!c.isClue })),
       moveHistory: moveHistory.map((snap) => (Array.isArray(snap) ? [...snap] : snap)),
     }
-    localStorage.setItem(gameStateKey(idx, dateKey), JSON.stringify(payload))
+    // safeSetItem frees past-day resume boards if storage is full (resume boards are never worth a crash).
+    safeSetItem(gameStateKey(idx, dateKey), JSON.stringify(payload))
   } catch {
     // ignore storage failures
   }
@@ -169,6 +171,7 @@ export function markSolved(
   const existing = localStorage.getItem(k)
   if (existing === '2') return
   if (existing === '1' && usedUndoOrReset) return
-  localStorage.setItem(k, usedUndoOrReset ? '1' : '2')
+  // Quota-safe: a full localStorage used to throw here and lose the win.
+  safeSetItem(k, usedUndoOrReset ? '1' : '2')
   onCompletionsUpdated?.()
 }

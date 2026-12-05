@@ -33,6 +33,36 @@ describe('pruneGameStateStorage', () => {
     expect(isStaleGameStateKey(`rolypoly:${YESTERDAY}:suiteElapsedMs`, TODAY)).toBe(false)
   })
 
+  it('treats Scurry in-progress boards (:wip) like resume boards', () => {
+    expect(isStaleGameStateKey(`scurry:${YESTERDAY}:0:wip`, TODAY)).toBe(true)
+    expect(isStaleGameStateKey(`scurry:${YESTERDAY}:3:wip`, TODAY)).toBe(true)
+    expect(isStaleGameStateKey(`scurry:${TODAY}:0:wip`, TODAY)).toBe(false)
+    expect(isStaleGameStateKey('scurry:curate:0:wip', TODAY)).toBe(false)
+    expect(isStaleGameStateKey(`scurry:${YESTERDAY}:0`, TODAY)).toBe(false)
+    expect(isStaleGameStateKey(`scurry:${YESTERDAY}:0:moves`, TODAY)).toBe(false)
+  })
+
+  it('pruneStaleGameStateStorage clears Scurry wip but keeps Scurry completions', () => {
+    localStorage.setItem(`scurry:${YESTERDAY}:0:wip`, '{"v":1}')
+    localStorage.setItem(`scurry:${TODAY}:0:wip`, '{"v":1}')
+    localStorage.setItem(`scurry:${YESTERDAY}:0`, '2')
+    localStorage.setItem(`scurry:${YESTERDAY}:3`, '1')
+
+    expect(pruneStaleGameStateStorage({ keepDateKey: TODAY })).toBe(1)
+    expect(localStorage.getItem(`scurry:${YESTERDAY}:0:wip`)).toBeNull()
+    expect(localStorage.getItem(`scurry:${TODAY}:0:wip`)).toBe('{"v":1}')
+    expect(localStorage.getItem(`scurry:${YESTERDAY}:0`)).toBe('2')
+    expect(localStorage.getItem(`scurry:${YESTERDAY}:3`)).toBe('1')
+  })
+
+  it('treats Honeycombs resume boards like every other game', () => {
+    expect(isStaleGameStateKey(`honeycombs:${YESTERDAY}:3:gameState`, TODAY)).toBe(true)
+    expect(isStaleGameStateKey(`honeycombs:${TODAY}:3:gameState`, TODAY)).toBe(false)
+    expect(isStaleGameStateKey('honeycombs:curate:3:gameState', TODAY)).toBe(false)
+    expect(isStaleGameStateKey(`honeycombs:${YESTERDAY}:3`, TODAY)).toBe(false)
+    expect(isStaleGameStateKey(`honeycombs:${YESTERDAY}:suiteElapsedMs`, TODAY)).toBe(false)
+  })
+
   it('pruneStaleGameStateStorage removes only stale gameState keys', () => {
     localStorage.setItem(`rolypoly:${TODAY}:0:gameState`, '{"v":1}')
     localStorage.setItem(`rolypoly:${YESTERDAY}:0:gameState`, '{"v":1}')

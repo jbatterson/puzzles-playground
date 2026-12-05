@@ -1,6 +1,6 @@
 /**
- * Drop stale mid-puzzle resume blobs (`:gameState`) from localStorage.
- * Keeps today's Pacific daily keys (and non-dated scopes like `curate`).
+ * Drop stale mid-puzzle resume blobs from localStorage: `:gameState` (Honeycombs, Rolypoly, etc.)
+ * and `:wip` (Scurry). Keeps today's Pacific daily keys (and non-dated scopes like `curate`).
  * Does not touch completion, moves, timer, or prefs keys — stats stay intact.
  */
 
@@ -10,6 +10,14 @@ import { GAME_KEYS } from './gameChrome.js'
 const SUITE_GAME_KEYS = Object.freeze(Object.values(GAME_KEYS))
 const YMD = /^\d{4}-\d{2}-\d{2}$/
 const PRACTICE_YMD = /^practice:(\d{4}-\d{2}-\d{2})$/
+
+/** Key endings that hold a mid-puzzle resume board. Every game that saves one must use one of these. */
+export const RESUME_BLOB_SUFFIXES = Object.freeze([':gameState', ':wip'])
+
+/** True if `key` is a mid-puzzle resume board (any game, any date or scope). */
+export function isResumeBlobKey(key) {
+  return typeof key === 'string' && RESUME_BLOB_SUFFIXES.some((s) => key.endsWith(s))
+}
 
 function lsRemove(key) {
   try {
@@ -26,12 +34,13 @@ function lsRemove(key) {
  * @returns {boolean} true if this key should be deleted
  */
 export function isStaleGameStateKey(key, keepDateKey, gameKeys = SUITE_GAME_KEYS) {
-  if (!key || typeof key !== 'string' || !key.endsWith(':gameState')) return false
+  if (!isResumeBlobKey(key)) return false
+  const suffix = RESUME_BLOB_SUFFIXES.find((s) => key.endsWith(s))
   for (const gameKey of gameKeys) {
     const prefix = `${gameKey}:`
     if (!key.startsWith(prefix)) continue
-    // `{game}:{dateOrScope}:{slot}:gameState`
-    const mid = key.slice(prefix.length, -':gameState'.length)
+    // `{game}:{dateOrScope}:{slot}{suffix}`, e.g. `scurry:2026-11-14:0:wip`
+    const mid = key.slice(prefix.length, -suffix.length)
     const lastColon = mid.lastIndexOf(':')
     if (lastColon < 0) return false
     const dateOrScope = mid.slice(0, lastColon)

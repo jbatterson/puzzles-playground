@@ -232,9 +232,12 @@ export default function Honeycombs() {
     })
 
   useSuiteCompletionTimer(GAME_KEYS.HONEYCOMBS, daily.key, {
-    track: !curateMode && mode === 'daily',
-    alreadyFullyComplete: isSuiteCompleteForPrefs(GAME_KEYS.HONEYCOMBS, daily.key),
-    pauseForHubCompleteCta: suitePauseAllPuzzlesCta,
+    countingUnsolvedPuzzle:
+      !curateMode &&
+      mode === 'daily' &&
+      dailyIdx !== BONUS_SLOT &&
+      !completions[dailyIdx] &&
+      !suitePauseAllPuzzlesCta,
   })
 
   useBonusCompletionTimer(GAME_KEYS.HONEYCOMBS, daily.key, {

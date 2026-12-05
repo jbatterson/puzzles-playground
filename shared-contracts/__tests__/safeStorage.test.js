@@ -70,6 +70,17 @@ describe('safeSetItem', () => {
     expect(localStorage.getItem(`scuttlebug:${TODAY}:1:gameState`)).toBe('x'.repeat(500))
   })
 
+  it('treats Scurry in-progress boards as resume boards when making room', () => {
+    localStorage.setItem(`scurry:${OLD_DAY}:0:wip`, 'x'.repeat(500))
+    localStorage.setItem(`scurry:${OLD_DAY}:0`, '2')
+    spy = limitStorageTo(560)
+
+    expect(safeSetItem(`scurry:${TODAY}:1`, '1')).toBe(true)
+    expect(localStorage.getItem(`scurry:${TODAY}:1`)).toBe('1')
+    expect(localStorage.getItem(`scurry:${OLD_DAY}:0:wip`)).toBeNull()
+    expect(localStorage.getItem(`scurry:${OLD_DAY}:0`)).toBe('2')
+  })
+
   it('records the failure when nothing can be freed', () => {
     localStorage.setItem(`rolypoly:${OLD_DAY}:0`, 'x'.repeat(500))
     spy = limitStorageTo(640)

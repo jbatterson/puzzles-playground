@@ -25,8 +25,8 @@ export function CurateCopyToast({ message }) {
  * @param {string} props.exitCurateHref
  * @param {number} props.curateIdx
  * @param {(fn: (n: number) => number) => void} props.setCurateIdx
- * @param {{ tier: string, indexInTier: number, puzzle: unknown }[]} props.roster
- * @param {Record<string, unknown>} props.puzzleData — original module export (for tier lengths)
+ * @param {{ tier: string, indexInTier: number, puzzle: any }[]} props.roster
+ * @param {Record<string, any>} props.puzzleData — original module export (for tier lengths)
  * @param {React.ReactNode} [props.metricsSlot] — e.g. bugs/folds counts (left column, under exit)
  * @param {React.ReactNode} [props.rightSlot] — e.g. solution Play/Pause (mirrors Exit on the right)
  */

@@ -1,5 +1,3 @@
-import React from 'react'
-
 export default function Icon({ size = 28, className = '', bodyFill = '#ea1e31' }) {
   return (
     <svg

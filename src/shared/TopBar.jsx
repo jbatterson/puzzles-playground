@@ -142,6 +142,9 @@ const styles = {
   },
 }
 
+/**
+ * @param {{ title?: any, onHome?: any, onCube?: any, onStats?: any, onHelp?: any, onSettings?: any, showStats?: boolean, showHome?: boolean, linksViaTitleOnly?: boolean, titleOpensLinks?: boolean, hubBaLinksMenu?: boolean, puzzleChrome?: any }} param0
+ */
 export default function TopBar({
   title,
   onHome,
@@ -163,7 +166,7 @@ export default function TopBar({
    * When set, `showStats`, `onStats`, and `onHelp` are not shown as separate header icons.
    * When unset, the header `?` is shown only if `onHelp` is provided (hub omits it).
    */
-  puzzleChrome = null,
+  puzzleChrome = /** @type {any} */ (null),
 }) {
   const actions = ensureHeaderActions({
     [HEADER_ACTIONS.HOME]: onHome,

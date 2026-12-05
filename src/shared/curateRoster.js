@@ -2,9 +2,9 @@
 export const DEFAULT_SUITE_TIER_ORDER = ['tutorial', 'easy', 'medium', 'hard', 'bonus']
 
 /**
- * @param {Record<string, unknown>} puzzleData — default export from a game's puzzles.js
+ * @param {Record<string, any>} puzzleData — default export from a game's puzzles.js
  * @param {string[]} [tierOrder]
- * @returns {{ tier: string, indexInTier: number, puzzle: unknown }[]}
+ * @returns {{ tier: string, indexInTier: number, puzzle: any }[]}
  */
 export function buildTierRoster(puzzleData, tierOrder = DEFAULT_SUITE_TIER_ORDER) {
   const list = []

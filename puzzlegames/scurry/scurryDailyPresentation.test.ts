@@ -2,11 +2,10 @@
  * Tests for scurryDailyPresentation.ts - deterministic per-day orientation for daily Scurry.
  */
 
+import { describe, expect, it } from 'vitest'
 import { scurryTransformCellIndex, applyScurryDailyPresentation } from './scurryDailyPresentation'
 
 describe('ScurryDailyPresentation', () => {
-  const GRID = 5
-
   describe('scurryTransformCellIndex', () => {
     it('handles null input', () => {
       expect(scurryTransformCellIndex(null, false, 0)).toBeNull()
@@ -159,28 +158,28 @@ describe('ScurryDailyPresentation', () => {
 
     it('preserves maxBugs', () => {
       const level = { targets: [1], prePlaced: [2], maxBugs: 5 }
-      const result = applyScurryDailyPresentation(level, '2024-01-15', 0)
+      const result = applyScurryDailyPresentation(level, '2024-01-15', 0)!
       expect(result.maxBugs).toBe(5)
     })
 
     it('transforms targets based on date and index', () => {
       const level = { targets: [1, 2, 3], prePlaced: [10], maxBugs: 3 }
-      const result = applyScurryDailyPresentation(level, '2024-01-15', 0)
+      const result = applyScurryDailyPresentation(level, '2024-01-15', 0)!
       expect(result.targets).toBeDefined()
       expect(result.targets.length).toBe(3)
     })
 
     it('transforms prePlaced based on date and index', () => {
       const level = { targets: [1], prePlaced: [5, 10], maxBugs: 3 }
-      const result = applyScurryDailyPresentation(level, '2024-01-15', 0)
+      const result = applyScurryDailyPresentation(level, '2024-01-15', 0)!
       expect(result.prePlaced).toBeDefined()
       expect(result.prePlaced.length).toBe(2)
     })
 
     it('different dates produce different transformations', () => {
       const level = { targets: [1, 2, 3, 4, 5], prePlaced: [], maxBugs: 5 }
-      const result1 = applyScurryDailyPresentation(level, '2024-01-15', 0)
-      const result2 = applyScurryDailyPresentation(level, '2024-01-16', 0)
+      const result1 = applyScurryDailyPresentation(level, '2024-01-15', 0)!
+      const result2 = applyScurryDailyPresentation(level, '2024-01-16', 0)!
       // There's a chance they could be the same, but very unlikely
       const different =
         JSON.stringify(result1.targets) !== JSON.stringify(result2.targets) ||
@@ -194,9 +193,9 @@ describe('ScurryDailyPresentation', () => {
       // Seed is hashStr(`scurry|dailyOrientation|v1|${dateKey}|${dailyIdx}`)
       // Different dailyIdx should produce different seeds/random values
       // We can't guarantee different transformations, but we can verify the function runs
-      const result0 = applyScurryDailyPresentation(level, dateKey, 0)
-      const result1 = applyScurryDailyPresentation(level, dateKey, 1)
-      const result2 = applyScurryDailyPresentation(level, dateKey, 2)
+      const result0 = applyScurryDailyPresentation(level, dateKey, 0)!
+      const result1 = applyScurryDailyPresentation(level, dateKey, 1)!
+      const result2 = applyScurryDailyPresentation(level, dateKey, 2)!
       // Just verify the function produces valid output
       expect(result0.targets).toHaveLength(5)
       expect(result1.targets).toHaveLength(5)
@@ -205,7 +204,7 @@ describe('ScurryDailyPresentation', () => {
 
     it('returns valid transformed level object', () => {
       const level = { targets: [1, 2, 3], prePlaced: [5], maxBugs: 4 }
-      const result = applyScurryDailyPresentation(level, '2024-01-15', 0)
+      const result = applyScurryDailyPresentation(level, '2024-01-15', 0)!
       expect(result).toHaveProperty('targets')
       expect(result).toHaveProperty('prePlaced')
       expect(result).toHaveProperty('maxBugs')

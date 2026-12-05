@@ -2,6 +2,7 @@
  * Tests for scurrySolver.js - bitmask BFS solver for the 5x5 Scurry grid.
  */
 
+import { describe, expect, it } from 'vitest'
 import {
   bitForSquare,
   toMask,
@@ -17,9 +18,6 @@ import {
 import puzzleData from './puzzles.js'
 
 describe('ScurrySolver', () => {
-  const GRID = 5
-  const CELL_COUNT = GRID * GRID
-
   describe('bitForSquare', () => {
     it('returns correct bit for square 1', () => {
       expect(bitForSquare(1)).toBe(1 << 0)
@@ -84,7 +82,6 @@ describe('ScurrySolver', () => {
       // Square 7 is below 2 on the grid
       // When clicking 2, bug at 7 should be pushed to 12 (out of grid)
       // But 7 is pushed away since it's adjacent
-      const _mask = bitForSquare(2) | bitForSquare(7)
       // Click 2, 2 already occupied - will skip to pushing
       // Actually let's test simpler: 7 is adjacent to 2
       // 2->(2,0), 7->(1,1)
@@ -266,7 +263,7 @@ describe('ScurrySolver', () => {
 
     it('agrees with the counter for every Hard puzzle with up to two solutions', () => {
       for (const puzzle of puzzleData.hard) {
-        if (puzzle.solns > 2) continue
+        if (puzzle.solns === undefined || puzzle.solns > 2) continue
         expect(enumeratePuzzleSolutions(puzzle)).toHaveLength(puzzle.solns!)
       }
     })

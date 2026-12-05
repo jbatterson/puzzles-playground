@@ -2,6 +2,7 @@
  * Tests for honeycombsGeometry.ts - Pure geometry helpers for Honeycombs grid.
  */
 
+import { describe, expect, it } from 'vitest'
 import {
   GRID_DEFS,
   honeycombCellCount,
@@ -166,7 +167,13 @@ describe('HoneycombsGeometry', () => {
     it('returns boolean for cells in grid', () => {
       const cells = buildCells('small')
       if (cells.length >= 2) {
-        const result = areAdjacent('small', cells[0].row, cells[0].col, cells[1].row, cells[1].col)
+        const result = areAdjacent(
+          'small',
+          cells[0]!.row,
+          cells[0]!.col,
+          cells[1]!.row,
+          cells[1]!.col
+        )
         expect(typeof result).toBe('boolean')
       }
     })

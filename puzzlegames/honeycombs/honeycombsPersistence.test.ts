@@ -2,6 +2,7 @@
  * Tests for honeycombsPersistence.ts - localStorage persistence for Honeycombs.
  */
 
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   puzzleFingerprint,
   completionKey,

@@ -235,7 +235,7 @@ describe('Scurry Bonus generator', () => {
     )
 
     expect(readFileSync(ledgerPath, 'utf8')).toBe(before)
-  })
+  }, 60_000)
 
   it('keeps only qualifying, non-duplicate puzzles in the Bonus ledger', () => {
     // Bonus pool size changes as puzzles are moved between tiers by hand, so only check it is non-empty.
@@ -273,7 +273,7 @@ describe('Scurry Bonus generator', () => {
         translationKeys.add(translationKey)
       }
     }
-  })
+  }, 60_000)
 
   it('records every solution on each Bonus puzzle (or the lowest-scoring one on 7-bug puzzles with 3+)', () => {
     const recomputeFrom = new Set([

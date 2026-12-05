@@ -20,7 +20,9 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          # Node 22.18+ can run .ts files directly; the Scurry generator tests spawn plain `node`
+          # on scripts that import scurrySolver.ts. Node 20 cannot (and is being retired).
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: package-lock.json
 

@@ -1,5 +1,5 @@
 /**
- * Build the Honeycombs Bonus playtest tier (106 Large puzzles, 3 clues each, unique solution, every gap
+ * Build the Honeycombs Sunday Bonus tier (106 Large puzzles, 3 clues each, unique solution, every gap
  * ambiguous). Groups, in tier order (see GROUPS below and bonusPool.mjs for the selection rules):
  *   10  2-gap puzzles: middle clue at most 2 per value, folded under reversal
  *   56  3-gap puzzles: gap pattern at most 2 per pattern, folded under reversal
@@ -60,7 +60,7 @@ const clueText = (clues) => `[${clues.map(([r, c, v]) => `[${r}, ${c}, ${v}]`).j
 export function buildBonusBlock(groups, seed) {
   const lines = [
     '  bonus: [',
-    `    // Playtest set (seed ${seed}) from tools/honeycombs/generateHoneycombsBonus.mjs — not served daily.`,
+    `    // Sunday bonus (seed ${seed}) from tools/honeycombs/generateHoneycombsBonus.mjs.`,
     '    // Unique solution, every gap ambiguous; one puzzle per symmetry class.',
   ]
   for (const { label, picks } of groups) {

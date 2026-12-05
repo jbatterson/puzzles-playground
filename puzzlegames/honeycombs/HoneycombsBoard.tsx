@@ -15,17 +15,13 @@ import {
   clearGameState,
   markSolved,
   completionKey,
+  slotDifficulty,
 } from './honeycombsPersistence'
 import useHoneycombsTrace from './useHoneycombsTrace'
 import SmartRightButton from '@shared/SmartRightButton'
 import { GAME_KEYS } from '@shared-contracts/gameChrome'
 import { nextIncompleteEnabledTierExcluding } from '@shared-contracts/suiteDashboardPreferences'
-import {
-  trackAnalyticsEvent,
-  COMPLETE_PUZZLE,
-  UNDO_PUZZLE,
-  PUZZLE_DIFFICULTY_TIERS,
-} from '@shared-contracts/mixpanel.js'
+import { trackAnalyticsEvent, COMPLETE_PUZZLE, UNDO_PUZZLE } from '@shared-contracts/mixpanel.js'
 import type {
   HoneycombsCell,
   HoneycombsFinalSolvedAction,
@@ -387,7 +383,7 @@ export default function HoneycombsBoard({
         }
       }
       if (trackCompletion)
-        trackAnalyticsEvent(COMPLETE_PUZZLE, 'honeycombs', PUZZLE_DIFFICULTY_TIERS[puzzleIdx])
+        trackAnalyticsEvent(COMPLETE_PUZZLE, 'honeycombs', slotDifficulty(puzzleIdx))
       saveGameState({
         idx: puzzleIdx,
         puzzle,
@@ -536,7 +532,7 @@ export default function HoneycombsBoard({
     if (!moveHistory.length) return
     notifyUserInput()
     usedUndoOrResetRef.current = true
-    trackAnalyticsEvent(UNDO_PUZZLE, 'honeycombs', PUZZLE_DIFFICULTY_TIERS[puzzleIdx])
+    trackAnalyticsEvent(UNDO_PUZZLE, 'honeycombs', slotDifficulty(puzzleIdx))
     const prev = moveHistory[moveHistory.length - 1]
     if (!prev) return
     const newHistory = moveHistory.slice(0, -1)

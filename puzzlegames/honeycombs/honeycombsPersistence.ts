@@ -11,7 +11,15 @@ import type {
   HoneycombsSavedGameState,
 } from './types'
 
+import { BONUS_SLOT } from '@shared-contracts/bonusPuzzle'
+import { PUZZLE_DIFFICULTY_TIERS } from '@shared-contracts/mixpanel.js'
+
 const GAME_STATE_VERSION = 1
+
+/** Analytics tier name for a daily slot (the Bonus slot is not one of the three PUZZLE_DIFFICULTY_TIERS). */
+export function slotDifficulty(idx: number): string {
+  return idx === BONUS_SLOT ? 'bonus' : (PUZZLE_DIFFICULTY_TIERS[idx] ?? 'unknown')
+}
 
 function cellKey(r: number, c: number): string {
   return `${r},${c}`

@@ -2,8 +2,7 @@
 // Format per puzzle:  { size: 'small'|'medium'|'large', clues: [[row, col, value], ...], ambGaps, ambCells }
 // ambGaps / ambCells are difficulty metrics (gaps with 2+ plausible fills, and the blank cells inside them).
 // They are generated — run `npm run label:honeycombs` after adding or editing puzzles; don't edit by hand.
-// The `bonus` tier is a playtest set built by tools/honeycombs/generateHoneycombsBonus.mjs (see its header);
-// it is viewable in curate mode and is not served as a daily puzzle.
+// The `bonus` tier is the Sunday bonus puzzle, built by tools/honeycombs/generateHoneycombsBonus.mjs (see its header).
 export default {
   tutorial: [
     { size: 'small', clues: [[0, 0, 3], [0, 1, 2], [0, 2, 1], [2, 0, 10], [2, 1, 9], [2, 2, 8]], ambGaps: 0, ambCells: 0 },
@@ -370,7 +369,7 @@ export default {
   ],
 
   bonus: [
-    // Playtest set (seed 20261204) from tools/honeycombs/generateHoneycombsBonus.mjs — not served daily.
+    // Sunday bonus (seed 20261204) from tools/honeycombs/generateHoneycombsBonus.mjs.
     // Unique solution, every gap ambiguous; one puzzle per symmetry class.
     // 2 gaps (3 clues): middle clue at most 2 per value, folded under reversal
     { size: 'large', clues: [[3, 2, 1], [4, 1, 12], [3, 1, 19]], ambGaps: 2, ambCells: 16 },

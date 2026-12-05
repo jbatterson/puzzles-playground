@@ -19,6 +19,7 @@ describe('bonusPuzzle', () => {
     expect(hasBonusPuzzleSupport('rolypoly')).toBe(true)
     expect(hasBonusPuzzleSupport('scurry')).toBe(true)
     expect(hasBonusPuzzleSupport('tumblebug')).toBe(true)
+    expect(hasBonusPuzzleSupport('honeycombs')).toBe(true)
     expect(hasBonusPuzzleSupport('scuttlebug')).toBe(false)
     expect(hasBonusPuzzleSupport('sumtiles')).toBe(false)
   })

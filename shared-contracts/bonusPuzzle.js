@@ -11,7 +11,12 @@ import { weekdayIndexSun0 } from './suiteCompletionHeadlines.js'
 /** Daily puzzle index for the bonus slot (Easy=0 … Hard=2, Bonus=3). */
 export const BONUS_SLOT = 3
 
-const BONUS_GAME_KEY_SET = new Set([GAME_KEYS.ROLYPOLY, GAME_KEYS.SCURRY, GAME_KEYS.TUMBLEBUG])
+const BONUS_GAME_KEY_SET = new Set([
+  GAME_KEYS.ROLYPOLY,
+  GAME_KEYS.SCURRY,
+  GAME_KEYS.TUMBLEBUG,
+  GAME_KEYS.HONEYCOMBS,
+])
 
 /** Games that can offer a daily bonus puzzle. */
 export function hasBonusPuzzleSupport(gameKey) {

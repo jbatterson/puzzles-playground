@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "allowJs": true,
+    "checkJs": false,
+    "noUnusedLocals": true,
+    "noUncheckedIndexedAccess": true,
+    "types": ["vite/client", "vitest/globals"],
+    "paths": {
+      "@shared/*": ["./src/shared/*"],
+      "@shared-contracts/*": ["./shared-contracts/*"],
+      "@dev/*": ["./src/dev/*"]
+    }
+  },
+  "include": ["src/**/*", "shared-contracts/**/*", "puzzlegames/**/*", "globals.d.ts"],
+  "exclude": ["node_modules", "dist", "tools/**/*", "**/*.test.js", "**/*.test.mjs"]
+}

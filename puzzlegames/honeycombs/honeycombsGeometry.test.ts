@@ -14,6 +14,12 @@ import {
   areAdjacent,
   buildPathTrace,
 } from './honeycombsGeometry'
+import type { HoneycombsCell, HoneycombsSize } from './types'
+
+/** Test inputs are deliberately partial/invalid, so they are cast to the real cell type. */
+const asCells = (cells: unknown) => cells as HoneycombsCell[]
+/** `bad` only exists on the failed-trace variant of the result. */
+const badOf = (trace: unknown) => (trace as { bad?: string }).bad
 
 describe('HoneycombsGeometry', () => {
   describe('GRID_DEFS', () => {
@@ -51,7 +57,7 @@ describe('HoneycombsGeometry', () => {
     })
 
     it('returns default for unknown size', () => {
-      expect(honeycombCellCount('unknown')).toBe(19)
+      expect(honeycombCellCount('unknown' as HoneycombsSize)).toBe(19)
     })
   })
 
@@ -174,25 +180,25 @@ describe('HoneycombsGeometry', () => {
 
   describe('buildPathTrace', () => {
     it('returns result with bad duplicate for duplicate values', () => {
-      const cells = [
+      const cells = asCells([
         { row: 0, col: 0, value: 1 },
         { row: 0, col: 1, value: 1 },
-      ]
+      ])
       const result = buildPathTrace(cells, 'small')
-      expect(result.bad).toBe('duplicate')
+      expect(badOf(result)).toBe('duplicate')
     })
 
     it('returns result with bad missing for missing values', () => {
-      const cells = [
+      const cells = asCells([
         { row: 0, col: 0, value: 1 },
         { row: 0, col: 1, value: 3 },
-      ]
+      ])
       const result = buildPathTrace(cells, 'small')
-      expect(result.bad).toBe('missing')
+      expect(badOf(result)).toBe('missing')
     })
 
     it('returns result for valid numbered sequence', () => {
-      const cells = buildCells('small').map((c, i) => ({ ...c, value: i + 1 }))
+      const cells = asCells(buildCells('small').map((c, i) => ({ ...c, value: i + 1 })))
       const result = buildPathTrace(cells, 'small')
       expect(result).toBeDefined()
     })
@@ -203,10 +209,10 @@ describe('HoneycombsGeometry', () => {
     })
 
     it('returns result for cells with null values', () => {
-      const cells = [
+      const cells = asCells([
         { row: 0, col: 0, value: null },
         { row: 0, col: 1, value: null },
-      ]
+      ])
       const result = buildPathTrace(cells, 'small')
       expect(result).toBeDefined()
     })

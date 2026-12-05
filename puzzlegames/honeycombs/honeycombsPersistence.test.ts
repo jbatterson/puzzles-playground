@@ -10,6 +10,7 @@ import {
   markSolved,
   saveGameState,
 } from './honeycombsPersistence'
+import type { HoneycombsPuzzle } from './types'
 
 describe('HoneycombsPersistence', () => {
   describe('puzzleFingerprint', () => {
@@ -22,14 +23,14 @@ describe('HoneycombsPersistence', () => {
     })
 
     it('returns JSON string for valid puzzle', () => {
-      const puzzle = { size: 'small', clues: [1, 2, 3] }
+      const puzzle = { size: 'small', clues: [1, 2, 3] } as unknown as HoneycombsPuzzle
       const result = puzzleFingerprint(puzzle)
       expect(result).toContain('small')
       expect(result).toContain('clues')
     })
 
     it('returns consistent fingerprint for same puzzle', () => {
-      const puzzle = { size: 'medium', clues: [1, 2] }
+      const puzzle = { size: 'medium', clues: [1, 2] } as unknown as HoneycombsPuzzle
       expect(puzzleFingerprint(puzzle)).toBe(puzzleFingerprint(puzzle))
     })
   })
@@ -83,11 +84,11 @@ describe('HoneycombsPersistence', () => {
   describe('when localStorage is full', () => {
     const TODAY = '2026-11-15'
     const OLD_DAY = '2026-11-14'
-    let spy: ReturnType<typeof vi.spyOn> | null = null
+    let spy: { mockRestore: () => void } | null = null
 
     /** Fake a per-site quota (in characters) on top of jsdom's localStorage. */
     function limitStorageTo(capacityChars: number) {
-      const proto = Object.getPrototypeOf(localStorage)
+      const proto = Object.getPrototypeOf(localStorage) as Storage
       const original = proto.setItem
       return vi.spyOn(proto, 'setItem').mockImplementation(function (
         this: Storage,

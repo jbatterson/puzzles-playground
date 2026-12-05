@@ -239,7 +239,7 @@ export default function HoneycombsBoard({
     window.visualViewport?.addEventListener('resize', scheduleRecompute)
     window.visualViewport?.addEventListener('scroll', scheduleRecompute)
 
-    let resizeObserver = null
+    let resizeObserver: ResizeObserver | null = null
     if (typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver(() => scheduleRecompute())
       if (stageRef.current) resizeObserver.observe(stageRef.current)

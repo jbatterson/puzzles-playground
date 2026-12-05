@@ -14,14 +14,6 @@ function lsSet(key, val) {
   }
 }
 
-function lsRemove(key) {
-  try {
-    localStorage.removeItem(key)
-  } catch {
-    // ignore
-  }
-}
-
 export function bonusTimerStartKey(gameKey, dateKey) {
   return `${gameKey}:${dateKey}:bonusTimerStart`
 }

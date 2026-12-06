@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react'
 import rawPuzzleData from './puzzles.js'
+import '../../src/shared/gridBoard.css'
 import './scuttlebug.css'
 import {
   DEFAULT_SIZE,
@@ -1071,6 +1072,7 @@ export default function Scuttlebug() {
       <div className="game-stage">
         <div
           id="scuttlebug-canvas-wrap"
+          className="board-frame"
           ref={wrapperRef}
           style={{
             maxWidth: `min(460px, calc(100dvh - 300px), ${gridSize * SCUTTLEBUG_MAX_CELL_PX}px)`,
@@ -1097,11 +1099,7 @@ export default function Scuttlebug() {
               return (
                 <div
                   key={`${r}-${c}`}
-                  className={`grid-line${isTarget ? ' target' : ''}`}
-                  style={{
-                    borderRight: edgeRight ? 'none' : undefined,
-                    borderBottom: edgeBottom ? 'none' : undefined,
-                  }}
+                  className={`grid-line${isTarget ? ' target' : ''}${edgeRight ? ' grid-line--edge-right' : ''}${edgeBottom ? ' grid-line--edge-bottom' : ''}`}
                 />
               )
             })}

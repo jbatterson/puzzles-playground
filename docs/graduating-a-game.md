@@ -18,6 +18,12 @@ Browser storage: bring `shared-contracts/safeStorage.js` with the games and rout
 
 Result-screen bug puns for Tumblebug (`You Dung Good!` and the rest) are intentional for now. They live only in `shared-contracts/suiteCompletionHeadlines.js`.
 
+## Board styling (all grid games)
+
+Scurry, Scuttlebug, Tumblebug, Roly Poly, Sum Tiles and Productiles share one board frame and grid-line look from `src/shared/gridBoard.css`. Bring that file with any of them. The canvas tile games also need `src/shared/gridBoardStyle.js` and `src/shared/tileGameDraw.js`. See [css-style.md](css-style.md) for the class names.
+
+Live's `scurry.css` has its own `.grid-line` border rule. Delete it when `gridBoard.css` lands, or it will fight the shared one. Live's Roly Poly CSS and the tile games' `.tiles-canvas-game` frame rules get replaced the same way.
+
 ## Tumblebug
 
 Key: `tumblebug`. Display title: **Tumblebug**.
@@ -25,7 +31,7 @@ Key: `tumblebug`. Display title: **Tumblebug**.
 | Bring | Path |
 | --- | --- |
 | UI | `puzzlegames/tumblebug/tumblebug.jsx` |
-| Styles | `puzzlegames/tumblebug/tumblebug.css` |
+| Styles | `puzzlegames/tumblebug/tumblebug.css`, `src/shared/gridBoard.css` |
 | Rules | `puzzlegames/tumblebug/engine.js` |
 | Ledger | `puzzlegames/tumblebug/puzzles.js` |
 | Icon | `src/shared/icons/TumblebugIcon.jsx` |
@@ -50,7 +56,7 @@ Key: `scuttlebug`. No bonus tier.
 | Bring | Path |
 | --- | --- |
 | UI | `puzzlegames/scuttlebug/scuttlebug.jsx` |
-| Styles | `puzzlegames/scuttlebug/scuttlebug.css` |
+| Styles | `puzzlegames/scuttlebug/scuttlebug.css`, `src/shared/gridBoard.css` |
 | Rules | `puzzlegames/scuttlebug/engine.js` |
 | Ledger | `puzzlegames/scuttlebug/puzzles.js` |
 | Icon | `src/shared/icons/ScuttlebugIcon.jsx` |
@@ -66,7 +72,7 @@ Key: `rolypoly`. Live already has a TypeScript game. Prefer updating that game's
 | Bring | Path |
 | --- | --- |
 | Ledger | `puzzlegames/rolypoly/puzzles.js` |
-| Styles to compare | `puzzlegames/rolypoly/rolypoly.css` |
+| Styles to compare | `puzzlegames/rolypoly/rolypoly.css`, `src/shared/gridBoard.css` |
 | Playground UI (reference only) | `puzzlegames/rolypoly/rolypoly.jsx` |
 | Icons | `src/shared/icons/RolyPolyIcon.jsx`, `rolyPolyBugRolledSvg.js`, `rolyPolyBugUnrolledSvg.js` |
 

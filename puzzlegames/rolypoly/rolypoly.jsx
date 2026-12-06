@@ -2,6 +2,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMe
 import { SVG_UNROLLED } from '../../src/shared/icons/rolyPolyBugUnrolledSvg.js'
 import { SVG_ROLLED } from '../../src/shared/icons/rolyPolyBugRolledSvg.js'
 import puzzleData from './puzzles.js'
+import '../../src/shared/gridBoard.css'
 import './rolypoly.css'
 import TopBar from '../../src/shared/TopBar.jsx'
 import { isKeyboardUndo } from '../../src/shared/keyboardUndo.js'
@@ -1180,6 +1181,7 @@ export default function RolyPoly() {
       <div className="game-stage">
         <div
           id="rolypoly-canvas-wrap"
+          className="board-frame"
           ref={wrapperRef}
           style={{
             maxWidth: `min(460px, calc(100dvh - 300px), ${gridSize * ROLYPOLY_MAX_CELL_PX}px)`,
@@ -1201,7 +1203,7 @@ export default function RolyPoly() {
             {gridCells.map(({ r, c, isT, isB }) => (
               <div
                 key={`${r}-${c}`}
-                className={`grid-line${isT ? ' target' : ''}${isB ? ' block' : ''}`}
+                className={`grid-line${isT ? ' target' : ''}${isB ? ' block' : ''}${c === gridSize - 1 ? ' grid-line--edge-right' : ''}${r === gridSize - 1 ? ' grid-line--edge-bottom' : ''}`}
               />
             ))}
           </div>

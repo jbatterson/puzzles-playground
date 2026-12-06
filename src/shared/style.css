@@ -1183,11 +1183,7 @@ body {
    Grid cells and bug layer positioning.
    ============================================================================= */
 
-.grid-line {
-  border: 1px solid var(--puzzle-grid-line);
-  box-sizing: border-box;
-}
-
+/* Grid cell borders and board frames live in src/shared/gridBoard.css (imported by each game). */
 .grid-line:active {
   animation: touchPulse 0.3s ease-out;
 }

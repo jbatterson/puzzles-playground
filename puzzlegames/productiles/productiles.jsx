@@ -2,7 +2,9 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import puzzleData from './puzzles.js'
 import TopBar from '../../src/shared/TopBar.jsx'
 import { isKeyboardUndo } from '../../src/shared/keyboardUndo.js'
-import { tileGameFillColor } from '../../src/shared/tileGamePalette.js'
+import '../../src/shared/gridBoard.css'
+import { TILE_GAME_NUMBER } from '../../src/shared/tileGamePalette.js'
+import { drawTileGameGrid, drawTileGameTile } from '../../src/shared/tileGameDraw.js'
 import DiceFace from '../../src/shared/DiceFace.jsx'
 import SharedModalShell from '../../src/shared/SharedModalShell.jsx'
 import SimpleGameStatsModal from '../../src/shared/SimpleGameStatsModal.jsx'
@@ -118,10 +120,7 @@ const MAX_MOVE_DISPLAY = 99
 
 function saveMoveCount(dateKey, idx, moves) {
   try {
-    safeSetItem(
-      `productiles:${dateKey}:${idx}:moves`,
-      String(Math.min(moves, MAX_MOVE_DISPLAY))
-    )
+    safeSetItem(`productiles:${dateKey}:${idx}:moves`, String(Math.min(moves, MAX_MOVE_DISPLAY)))
   } catch {
     // ignore
   }
@@ -199,26 +198,6 @@ function clearGameState(dateKey, puzzleIndex) {
     localStorage.removeItem(storageKeyGameState(dateKey, puzzleIndex))
   } catch {
     // ignore
-  }
-}
-
-// ── Canvas helpers ───────────────────────────────────────────────────────────
-function installRoundRect() {
-  if (CanvasRenderingContext2D.prototype.roundRect) return
-  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
-    const rad =
-      typeof r === 'number' ? { tl: r, tr: r, br: r, bl: r } : { tl: 0, tr: 0, br: 0, bl: 0, ...r }
-    this.beginPath()
-    this.moveTo(x + rad.tl, y)
-    this.lineTo(x + w - rad.tr, y)
-    this.quadraticCurveTo(x + w, y, x + w, y + rad.tr)
-    this.lineTo(x + w, y + h - rad.br)
-    this.quadraticCurveTo(x + w, y + h, x + w - rad.br, y + h)
-    this.lineTo(x + rad.bl, y + h)
-    this.quadraticCurveTo(x, y + h, x, y + h - rad.bl)
-    this.lineTo(x, y + rad.tl)
-    this.quadraticCurveTo(x, y, x + rad.tl, y)
-    return this
   }
 }
 
@@ -525,7 +504,6 @@ export default function Productiles() {
 
   // Initial load
   useEffect(() => {
-    installRoundRect()
     const waitForLayout = () => {
       if (!wrapperRef.current) {
         requestAnimationFrame(waitForLayout)
@@ -675,18 +653,7 @@ export default function Productiles() {
         if (rEl) rEl.classList.toggle('solved', curR[i] === s.targets.rows[i])
         if (cEl) cEl.classList.toggle('solved', curC[i] === s.targets.cols[i])
       }
-      ctx.strokeStyle = 'rgba(26, 61, 91, 0.14)'
-      ctx.lineWidth = 1
-      for (let j = 1; j < s.size; j++) {
-        ctx.beginPath()
-        ctx.moveTo(j * gs, 0)
-        ctx.lineTo(j * gs, canvas.height)
-        ctx.stroke()
-        ctx.beginPath()
-        ctx.moveTo(0, j * gs)
-        ctx.lineTo(canvas.width, j * gs)
-        ctx.stroke()
-      }
+      drawTileGameGrid(ctx, s.size, gs)
       if (s.solveAnim) {
         const elapsed = now - s.solveAnim.startTime,
           step = SOLVE_STEP_MS
@@ -740,17 +707,8 @@ export default function Productiles() {
           t.x += (tx - t.x) * SNAP_SPEED
           t.y += (ty - t.y) * SNAP_SPEED
         }
-        ctx.fillStyle = tileGameFillColor(t)
-        ctx.beginPath()
-        ctx.roundRect(
-          t.x - (t.w * gs - 8) / 2,
-          t.y - (t.h * gs - 8) / 2,
-          t.w * gs - 8,
-          t.h * gs - 8,
-          6
-        )
-        ctx.fill()
-        ctx.fillStyle = 'white'
+        drawTileGameTile(ctx, t, gs)
+        ctx.fillStyle = TILE_GAME_NUMBER
         ctx.font = `600 ${Math.round(gs * 0.32)}px Outfit`
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
@@ -998,8 +956,7 @@ export default function Productiles() {
     : null
 
   useSuiteCompletionTimer(GAME_KEYS.PRODUCTILES, daily.key, {
-    countingUnsolvedPuzzle:
-      !curateMode && mode === 'daily' && !completions[dailyIdx] && !isSolved,
+    countingUnsolvedPuzzle: !curateMode && mode === 'daily' && !completions[dailyIdx] && !isSolved,
   })
 
   const base = import.meta.env.BASE_URL
@@ -1171,9 +1128,10 @@ export default function Productiles() {
       )}
 
       <div className="game-stage">
-        <div id="canvas-wrapper" ref={wrapperRef}>
+        <div id="canvas-wrapper" className="board-unframed" ref={wrapperRef}>
           <canvas
             id="gameCanvas"
+            className="board-frame"
             ref={canvasRef}
             style={{ position: 'absolute', bottom: 0, right: 0 }}
           />

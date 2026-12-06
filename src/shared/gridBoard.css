@@ -1,0 +1,57 @@
+/*
+ * Shared board look for the grid games: Scurry, Scuttlebug, Tumblebug, Roly Poly, Sum Tiles and
+ * Productiles. Each game imports this file; per-game CSS keeps only what is specific to that game
+ * (cell contents, piece / ball / bug styling, sizing).
+ *
+ * This file is self-contained: it does not rely on `.grid-line` or frame rules in style.css.
+ * The only outside value it reads is --puzzle-grid-line (with a fallback).
+ *
+ * Sum Tiles and Productiles draw their grid lines on a <canvas>. Keep the values in
+ * src/shared/gridBoardStyle.js in sync with the ones below.
+ *
+ * Markup contract:
+ *   .board-frame            board wrapper (or, for canvas boards, the canvas itself)
+ *   .board-unframed         canvas boards only: the wrapper around the canvas and clue labels
+ *   .grid-line              one grid cell (DOM boards)
+ *   .grid-line--edge-right  cell in the last column (no right line)
+ *   .grid-line--edge-bottom cell in the last row (no bottom line)
+ */
+
+:root {
+  --board-frame-color: #0a0a0a;
+  --board-line-color: #bbb;
+  --board-line-faint: var(--puzzle-grid-line, rgba(26, 61, 91, 0.14));
+}
+
+/* Frame: 3px, the same as the outline on the bug pieces (.piece-block) and the tile canvases.
+   `#canvas-wrapper.board-frame` out-ranks the shared `#canvas-wrapper` rule in style.css. */
+.board-frame,
+#canvas-wrapper.board-frame {
+  background: #fff;
+  border: 3px solid var(--board-frame-color);
+}
+
+/* Canvas boards frame the canvas itself, so the wrapper (which also holds the clue labels) has no
+   frame of its own. */
+#canvas-wrapper.board-unframed {
+  border: none;
+}
+
+/* Grid lines: 1.5px gray on each cell's right and bottom edge, plus a faint 1px line on its top
+   and left edge. (Browsers snap 1.5px borders to 1px on a normal screen.) */
+.grid-line {
+  box-sizing: border-box;
+  border-top: 1px solid var(--board-line-faint);
+  border-left: 1px solid var(--board-line-faint);
+  border-right: 1.5px solid var(--board-line-color);
+  border-bottom: 1.5px solid var(--board-line-color);
+}
+
+/* The frame covers the board's outer right / bottom edge, so those cells draw no line there.
+   These must stay after `.grid-line` so they win at equal specificity. */
+.grid-line--edge-right {
+  border-right: none;
+}
+.grid-line--edge-bottom {
+  border-bottom: none;
+}

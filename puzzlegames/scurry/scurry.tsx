@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import puzzleData from './puzzles.js'
+import '../../src/shared/gridBoard.css'
 import './scurry.css'
 import { applyScurryDailyPresentation } from './scurryDailyPresentation'
 import { solvePuzzle } from './scurrySolver'
@@ -1129,7 +1130,7 @@ const Scurry = () => {
 
       {/* GAME BOARD */}
       <div className="game-stage" data-testid="game-board">
-        <div id="canvas-wrapper">
+        <div id="canvas-wrapper" className="board-frame">
           <div
             style={{
               display: 'grid',
@@ -1157,7 +1158,7 @@ const Scurry = () => {
                     if (e.cancelable) e.preventDefault()
                     placeBug(sq)
                   }}
-                  className={`grid-line ${isTarget ? 'target-square' : ''} ${isLastPlaced ? 'last-placed-square' : ''}`}
+                  className={`grid-line ${isTarget ? 'target-square' : ''} ${isLastPlaced ? 'last-placed-square' : ''} ${i % 5 === 4 ? 'grid-line--edge-right' : ''} ${i >= 20 ? 'grid-line--edge-bottom' : ''}`}
                   style={{
                     position: 'relative',
                     cursor: replay ? 'default' : 'pointer',

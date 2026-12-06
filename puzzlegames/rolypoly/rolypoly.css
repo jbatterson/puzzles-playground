@@ -21,8 +21,6 @@
   aspect-ratio: 1 / 1;
   position: relative;
   margin: 0 auto;
-  background: #fff;
-  border: 2px solid #0a0a0a;
   min-width: 280px;
   touch-action: none;
   cursor: default;
@@ -43,13 +41,13 @@
   width: 100%;
   height: 100%;
 }
+/* Frame and grid-line borders come from src/shared/gridBoard.css. */
 .rolypoly-game .grid-line {
-  border: 1px solid rgba(0,0,0,0.1);
-  box-sizing: border-box;
   position: relative;
 }
 .rolypoly-game .grid-line.target { background: #ffea80; }
-.rolypoly-game .grid-line.block { background: var(--rolypoly-black); }
+/* Transparent borders let the black fill show through, so touching blocks read as one shape. */
+.rolypoly-game .grid-line.block { background: var(--rolypoly-black); border-color: transparent; }
 .rolypoly-game .ball-layer {
   position: absolute;
   display: flex;

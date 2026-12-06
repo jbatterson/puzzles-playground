@@ -19,6 +19,9 @@
   --puzzle-grid-line: rgba(26, 61, 91, 0.14);
   --white: #ffffff;
 
+  /** Tier dice / share tile size (matches daily-puzzles; used by the Perfect Solve tile). */
+  --level-nav-tile: 30px;
+
   /* Prevents the grey flash when tapping on iOS */
   -webkit-tap-highlight-color: transparent;
   /* Prevents magnifying glass / selection on long-press */
@@ -545,6 +548,46 @@ body {
   font-weight: 900;
 }
 
+/* GameInstructions composable sub-components (matches daily-puzzles) */
+.gi-title {
+  margin-bottom: 2rem;
+  text-align: center;
+  font-size: 1.75rem;
+}
+
+.gi-body {
+  flex: 1;
+  text-align: center;
+}
+
+.gi-icon {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 2rem;
+}
+
+.gi-body p {
+  font-size: 1.1rem;
+  line-height: 1.6;
+  color: var(--puzzle-ink-soft);
+}
+
+.gi-body p:not(:last-child) {
+  margin-bottom: 1rem;
+}
+
+.gi-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 1.25rem;
+}
+
+.gi-actions .btn-primary,
+.gi-actions .btn-secondary {
+  width: 100%;
+}
+
 /* Suite game stats (All Ten–style three-column summary, shared modal shell) */
 .simple-game-stats-title {
   margin: 0 0 1.5rem;
@@ -683,6 +726,46 @@ body {
   margin-top: 14px;
   justify-content: center;
   align-items: center;
+}
+
+.floating-modal-panel.perfect-solve-intro-shell {
+  padding-top: 28px;
+  padding-bottom: 28px;
+}
+
+/* Matches tier "dice" when complete + perfect (e.g. Scurry puzzle boxes): green tile + ★ */
+.perfect-solve-intro-hub-tile-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 0.35rem 0 0.65rem;
+  box-sizing: border-box;
+}
+.perfect-solve-intro-hub-tile {
+  width: var(--level-nav-tile);
+  height: var(--level-nav-tile);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #6b9b3b;
+  color: #fff;
+  font-weight: 900;
+  font-size: 1.06rem;
+  line-height: 1;
+  flex-shrink: 0;
+  user-select: none;
+}
+.perfect-solve-intro-body {
+  margin: 0;
+  text-align: center;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--puzzle-ink, #1a3d5b);
+}
+
+.perfect-solve-intro-actions {
+  margin-top: 0.35rem;
 }
 
 .suite-completion-actions-row {

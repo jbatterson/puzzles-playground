@@ -1,10 +1,11 @@
 import { useState, useEffect, useMemo, useCallback, useRef, useLayoutEffect } from 'react'
 import puzzleData from './puzzles.js'
 import type { HoneycombsMode, HoneycombsPuzzle } from './types'
-import HoneycombsBoard from './HoneycombsBoard'
+import HoneycombsBoard, { type HoneycombsCurateSolutionControls } from './HoneycombsBoard'
 import { getMaxWinTraceCompleteMs } from './useHoneycombsTrace'
 import { honeycombCellCount } from './honeycombsGeometry'
 import { applyHoneycombsDailyPresentation } from './honeycombsDailyPresentation'
+import YesterdaySolutionNavButton from '@shared/YesterdaySolutionNavButton'
 import TopBar from '@shared/TopBar'
 import DiceFace from '@shared/DiceFace'
 import SharedModalShell from '@shared/SharedModalShell'
@@ -213,6 +214,23 @@ export default function Honeycombs() {
   }, [daily.key, completions])
   const [showStats, setShowStats] = useState(false)
   const [curateCopyHint, setCurateCopyHint] = useState<string | null>(null)
+  const [curateSolutionControls, setCurateSolutionControls] =
+    useState<HoneycombsCurateSolutionControls | null>(null)
+  const onCurateSolutionControls = useCallback((controls: HoneycombsCurateSolutionControls) => {
+    setCurateSolutionControls((prev) => {
+      if (
+        prev &&
+        prev.playbackEnabled === controls.playbackEnabled &&
+        prev.playbackStatus === controls.playbackStatus &&
+        prev.canReset === controls.canReset &&
+        prev.togglePlayback === controls.togglePlayback &&
+        prev.onReset === controls.onReset
+      ) {
+        return prev
+      }
+      return controls
+    })
+  }, [])
   const [showCompletionModal, setShowCompletionModal] = useState(false)
   useE2EStateOverride({ onCompleted: () => setShowCompletionModal(true) })
   const [showPerfectSolveIntro, setShowPerfectSolveIntro] = useState(false)
@@ -478,6 +496,15 @@ export default function Honeycombs() {
           setCurateIdx={setCurateIdx}
           roster={roster}
           puzzleData={puzzleData}
+          rightSlot={
+            <YesterdaySolutionNavButton
+              playbackEnabled={curateSolutionControls?.playbackEnabled ?? false}
+              playbackStatus={curateSolutionControls?.playbackStatus ?? 'off'}
+              onTogglePlayback={() => curateSolutionControls?.togglePlayback()}
+              onReset={() => curateSolutionControls?.onReset()}
+              canReset={curateSolutionControls?.canReset ?? false}
+            />
+          }
         />
       ) : mode === 'tutorial' ? (
         <div className="level-nav">
@@ -602,6 +629,8 @@ export default function Honeycombs() {
         trackCompletion={!curateMode && mode === 'daily'}
         finalSolvedAction={mode === 'tutorial' ? tutorialFinalAction : bonusFinalAction}
         onHubCompleteCtaPauseChange={setSuitePauseAllPuzzlesCta}
+        curateSolutionPlayback={curateMode}
+        onCurateSolutionControls={curateMode ? onCurateSolutionControls : undefined}
       />
 
       <SharedModalShell

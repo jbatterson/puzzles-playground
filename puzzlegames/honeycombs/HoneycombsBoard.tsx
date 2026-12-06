@@ -16,8 +16,14 @@ import {
   markSolved,
   completionKey,
   slotDifficulty,
+  puzzleFingerprint,
 } from './honeycombsPersistence'
 import useHoneycombsTrace from './useHoneycombsTrace'
+import {
+  useHoneycombsSolutionPlayback,
+  type HoneycombsPlaybackStatus,
+} from './useHoneycombsSolutionPlayback'
+import { solutionPlaybackSteps } from './honeycombsSolver'
 import SmartRightButton from '@shared/SmartRightButton'
 import { GAME_KEYS } from '@shared-contracts/gameChrome'
 import { nextIncompleteEnabledTierExcluding } from '@shared-contracts/suiteDashboardPreferences'
@@ -30,6 +36,15 @@ import type {
   HoneycombsPuzzle,
   HoneycombsSize,
 } from './types'
+
+/** Controls for curate Show Solution (right-slot YesterdaySolutionNavButton). */
+export type HoneycombsCurateSolutionControls = {
+  playbackEnabled: boolean
+  playbackStatus: HoneycombsPlaybackStatus
+  togglePlayback: () => void
+  onReset: () => void
+  canReset: boolean
+}
 
 // ─── keyboard layouts ────────────────────────────────────────────────────────
 
@@ -132,6 +147,9 @@ export interface HoneycombsBoardProps {
   finalSolvedAction: HoneycombsFinalSolvedAction | null
   hubBaseHref: string
   onHubCompleteCtaPauseChange?: (pause: boolean) => void
+  /** Enable curate Show Solution number-step playback. */
+  curateSolutionPlayback?: boolean
+  onCurateSolutionControls?: (controls: HoneycombsCurateSolutionControls) => void
 }
 
 /**
@@ -155,6 +173,8 @@ export default function HoneycombsBoard({
   finalSolvedAction,
   hubBaseHref,
   onHubCompleteCtaPauseChange,
+  curateSolutionPlayback = false,
+  onCurateSolutionControls,
 }: HoneycombsBoardProps) {
   const svgRef = useRef<SVGSVGElement | null>(null)
   const stageRef = useRef<HTMLDivElement | null>(null)
@@ -178,6 +198,19 @@ export default function HoneycombsBoard({
   const [postWinCtaAttention, setPostWinCtaAttention] = useState(false)
   const [boardMaxHeightPx, setBoardMaxHeightPx] = useState<number | null>(null)
   const usedUndoOrResetRef = useRef<boolean>(false)
+  const cellsRef = useRef(cells)
+  const moveHistoryRef = useRef(moveHistory)
+  const activeDigitRef = useRef(activeDigit)
+  const solvedRef = useRef(solved)
+  cellsRef.current = cells
+  moveHistoryRef.current = moveHistory
+  activeDigitRef.current = activeDigit
+  solvedRef.current = solved
+
+  const playbackSteps = useMemo(
+    () => (curateSolutionPlayback ? solutionPlaybackSteps(puzzle) : []),
+    [curateSolutionPlayback, puzzle]
+  )
 
   // ─── viewBox (memoised; changes only when puzzle size changes) ─────────────
 
@@ -416,22 +449,87 @@ export default function HoneycombsBoard({
     ]
   )
 
+  /** Place the next missing solution number (refs so interval ticks see fresh state). */
+  const applyPlaybackStep = useCallback(() => {
+    if (solvedRef.current) return { ok: false as const }
+    const curCells = cellsRef.current
+    const curHistory = moveHistoryRef.current
+    const placed = new Set(
+      curCells.map((c) => c.value).filter((v): v is number => v !== null)
+    )
+    const next = playbackSteps.find((s) => !placed.has(s.value))
+    if (!next) return { ok: true as const, done: true as const }
+
+    const target = curCells.find((c) => c.row === next.row && c.col === next.col)
+    if (!target || target.isClue || target.value !== null) return { ok: false as const }
+
+    const newHistory = [...curHistory, curCells.map((c) => c.value)]
+    const newCells = curCells.map((c) =>
+      c.row === next.row && c.col === next.col ? { ...c, value: next.value } : c
+    )
+    const nextActive = computeActiveDigitAfterFill(newCells, next.value)
+    setMoveHistory(newHistory)
+    setCells(newCells)
+    setActiveDigit(nextActive)
+    moveHistoryRef.current = newHistory
+    cellsRef.current = newCells
+    activeDigitRef.current = nextActive
+
+    const allNowFilled = newCells.every((c) => c.value !== null)
+    if (allNowFilled) {
+      const trace = buildPathTrace(newCells, puzzle.size)
+      if (trace.complete) {
+        commitWin(newCells, trace, newHistory)
+        return { ok: true as const, done: true as const }
+      }
+      return { ok: false as const }
+    }
+
+    saveGameState({
+      idx: puzzleIdx,
+      puzzle,
+      cells: newCells,
+      solved: false,
+      activeDigit: nextActive,
+      moveHistory: newHistory,
+      usedUndoOrReset: usedUndoOrResetRef.current,
+      dateKey,
+    })
+    return { ok: true as const, done: false as const }
+  }, [playbackSteps, puzzle, puzzleIdx, dateKey, commitWin])
+
+  const {
+    playbackStatus,
+    playbackEnabled,
+    togglePlayback,
+    noteManualInteraction,
+    stopPlayback,
+  } = useHoneycombsSolutionPlayback({
+    active: curateSolutionPlayback,
+    stepCount: playbackSteps.length,
+    resetKey: `${dateKey}:${puzzleIdx}:${puzzleFingerprint(puzzle) ?? ''}`,
+    isInitial: moveHistory.length === 0 && !solved,
+    onStep: applyPlaybackStep,
+  })
+
   // ─── handlers ─────────────────────────────────────────────────────────────
 
   const handleClueCellClick = useCallback(
     (row: number, col: number) => {
       if (solved) return
+      noteManualInteraction()
       notifyUserInput()
       const cell = cells.find((c) => c.row === row && c.col === col)
       if (!cell?.isClue || cell.value === null) return
       setActiveDigit(computeActiveDigitAfterFill(cells, cell.value))
     },
-    [solved, cells, notifyUserInput]
+    [solved, cells, notifyUserInput, noteManualInteraction]
   )
 
   const handleCellClick = useCallback(
     (row: number, col: number) => {
       if (solved) return
+      noteManualInteraction()
       notifyUserInput()
       const cell = cells.find((c) => c.row === row && c.col === col)
       if (!cell || cell.isClue) return
@@ -509,6 +607,7 @@ export default function HoneycombsBoard({
       puzzleIdx,
       dateKey,
       notifyUserInput,
+      noteManualInteraction,
       commitWin,
     ]
   )
@@ -516,6 +615,7 @@ export default function HoneycombsBoard({
   const handleKeyPress = useCallback(
     (num: number) => {
       if (solved) return
+      noteManualInteraction()
       notifyUserInput()
       const clueSet = new Set<number>(puzzle.clues.map(([, , v]) => v))
       if (clueSet.has(num)) return
@@ -525,11 +625,12 @@ export default function HoneycombsBoard({
       if (playerUsed.has(num)) return
       setActiveDigit(num)
     },
-    [solved, cells, puzzle.clues, notifyUserInput]
+    [solved, cells, puzzle.clues, notifyUserInput, noteManualInteraction]
   )
 
   const handleUndo = useCallback(() => {
     if (!moveHistory.length) return
+    noteManualInteraction()
     notifyUserInput()
     usedUndoOrResetRef.current = true
     trackAnalyticsEvent(UNDO_PUZZLE, 'honeycombs', slotDifficulty(puzzleIdx))
@@ -552,10 +653,11 @@ export default function HoneycombsBoard({
       usedUndoOrReset: true,
       dateKey,
     })
-  }, [moveHistory, cells, puzzle, puzzleIdx, dateKey, notifyUserInput])
+  }, [moveHistory, cells, puzzle, puzzleIdx, dateKey, notifyUserInput, noteManualInteraction])
 
   const handleClearAll = useCallback(() => {
-    if (!moveHistory.length) return
+    if (!moveHistory.length && !solved) return
+    stopPlayback()
     notifyUserInput()
     usedUndoOrResetRef.current = true
     const baseline = buildBaselineCells(puzzle)
@@ -568,6 +670,7 @@ export default function HoneycombsBoard({
     setMoveHistory([])
     setActiveDigit(newActiveDigit)
     setSolved(false)
+    clearTrace()
     saveGameState({
       idx: puzzleIdx,
       puzzle,
@@ -578,11 +681,22 @@ export default function HoneycombsBoard({
       usedUndoOrReset: true,
       dateKey,
     })
-  }, [moveHistory.length, cells, puzzle, puzzleIdx, dateKey, notifyUserInput])
+  }, [
+    moveHistory.length,
+    solved,
+    cells,
+    puzzle,
+    puzzleIdx,
+    dateKey,
+    notifyUserInput,
+    stopPlayback,
+    clearTrace,
+  ])
 
   const handleCheck = useCallback(() => {
     const allFilled = cells.every((c) => c.value !== null)
     if (!allFilled || solved) return
+    noteManualInteraction()
     notifyUserInput()
     const trace = buildPathTrace(cells, puzzle.size)
     if (!trace.complete) {
@@ -591,7 +705,35 @@ export default function HoneycombsBoard({
     } else {
       commitWin(cells, trace, moveHistory)
     }
-  }, [cells, solved, puzzle.size, moveHistory, notifyUserInput, commitWin, runTrace])
+  }, [
+    cells,
+    solved,
+    puzzle.size,
+    moveHistory,
+    notifyUserInput,
+    noteManualInteraction,
+    commitWin,
+    runTrace,
+  ])
+
+  useEffect(() => {
+    if (!onCurateSolutionControls) return
+    onCurateSolutionControls({
+      playbackEnabled,
+      playbackStatus,
+      togglePlayback,
+      onReset: handleClearAll,
+      canReset: moveHistory.length > 0 || solved,
+    })
+  }, [
+    onCurateSolutionControls,
+    playbackEnabled,
+    playbackStatus,
+    togglePlayback,
+    handleClearAll,
+    moveHistory.length,
+    solved,
+  ])
 
   // ─── derived display values ────────────────────────────────────────────────
 

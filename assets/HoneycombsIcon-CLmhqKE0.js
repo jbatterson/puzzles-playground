@@ -1,4 +1,4 @@
-import{j as r}from"./client-DVFCivhV.js";const n=`
+import{j as r}from"./client-DrM9NRuW.js";const n=`
 <polygon points="104.88 35.89 45.12 35.89 15.25 87.64 45.12 139.39 104.88 139.39 134.75 87.64 104.88 35.89"/>
 <g>
   <rect x="49.35" y="27.68" width="32.86" height="7.04" rx="3.52" ry="3.52" transform="translate(61.1 103.85) rotate(-111.7)"/>

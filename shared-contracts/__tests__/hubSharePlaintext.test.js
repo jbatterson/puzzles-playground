@@ -113,6 +113,18 @@ describe('buildHubSharePlaintext', () => {
   })
 
   describe('scurry', () => {
+    it('unlocks Bonus after three completions without stars', () => {
+      localStorage.setItem(`scurry:${SUNDAY}:0`, '1')
+      localStorage.setItem(`scurry:${SUNDAY}:1`, '1')
+      localStorage.setItem(`scurry:${SUNDAY}:2`, '1')
+      localStorage.setItem(`scurry:${SUNDAY}:3`, '1')
+
+      const text = buildHubSharePlaintext('scurry', SUNDAY, BASE)
+      expect(text).toContain('SCURRY')
+      expect(text).toContain('Bonus')
+      expect(text).toContain('/puzzlegames/scurry/')
+    })
+
     it('includes its title and unlocked Bonus result', () => {
       localStorage.setItem(`scurry:${SUNDAY}:0`, '2')
       localStorage.setItem(`scurry:${SUNDAY}:1`, '2')
@@ -123,6 +135,36 @@ describe('buildHubSharePlaintext', () => {
       expect(text).toContain('SCURRY')
       expect(text).toContain('Bonus   🟩 ⭐')
       expect(text).toContain('/puzzlegames/scurry/')
+    })
+
+    it('includes Bonus timer when recorded', () => {
+      localStorage.setItem(`scurry:${SUNDAY}:0`, '1')
+      localStorage.setItem(`scurry:${SUNDAY}:1`, '1')
+      localStorage.setItem(`scurry:${SUNDAY}:2`, '1')
+      localStorage.setItem(`scurry:${SUNDAY}:3`, '2')
+      localStorage.setItem(bonusElapsedKey('scurry', SUNDAY), String(125000))
+      localStorage.setItem(`scurry:${SUNDAY}:bonusTimerActiveModel`, '1')
+      localStorage.setItem(`scurry:${SUNDAY}:bonusElapsedFinalized`, '1')
+
+      const text = buildHubSharePlaintext('scurry', SUNDAY, BASE)
+      expect(text).toContain('Bonus   🟩 (⭐ 02:05)')
+    })
+  })
+
+  describe('honeycombs', () => {
+    it('includes Bonus timer when recorded', () => {
+      localStorage.setItem(`honeycombs:${SUNDAY}:0`, '1')
+      localStorage.setItem(`honeycombs:${SUNDAY}:1`, '1')
+      localStorage.setItem(`honeycombs:${SUNDAY}:2`, '1')
+      localStorage.setItem(`honeycombs:${SUNDAY}:3`, '1')
+      localStorage.setItem(bonusElapsedKey('honeycombs', SUNDAY), String(296000))
+      localStorage.setItem(`honeycombs:${SUNDAY}:bonusTimerActiveModel`, '1')
+      localStorage.setItem(`honeycombs:${SUNDAY}:bonusElapsedFinalized`, '1')
+
+      const text = buildHubSharePlaintext('honeycombs', SUNDAY, BASE)
+      expect(text).toContain('HONEYCOMBS')
+      expect(text).toContain('Bonus   🟩 (04:56)')
+      expect(text).toContain('/puzzlegames/honeycombs/')
     })
   })
 })

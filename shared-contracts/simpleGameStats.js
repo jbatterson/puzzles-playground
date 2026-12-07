@@ -128,7 +128,7 @@ export function computeSimpleGameStats(gameKey) {
     const { avgMoves } = aggregateTileMovesFromStorage(gameKey)
     return { played, streak: getStreak(gameKey), stars, avgMoves }
   }
-  if (gameKey === GAME_KEYS.HONEYCOMBS) {
+  if (gameKey === GAME_KEYS.SCURRY || gameKey === GAME_KEYS.HONEYCOMBS) {
     const { played, stars } = aggregateMultiGameFromStorage(gameKey)
     return { played, streak: getStreak(gameKey), stars }
   }

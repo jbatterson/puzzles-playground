@@ -75,9 +75,10 @@ describe('clampDailyIndexToTierPrefs', () => {
 
   it('keeps Scurry Bonus selected only after its Sunday unlock', () => {
     expect(clampDailyIndexToTierPrefs(GAME_KEYS.SCURRY, 3, makePrefs(), '2026-09-27')).toBe(0)
-    localStorage.setItem('scurry:2026-09-27:0', '2')
-    localStorage.setItem('scurry:2026-09-27:1', '2')
-    localStorage.setItem('scurry:2026-09-27:2', '2')
+    // Scurry unlocks Bonus on completion, not stars.
+    localStorage.setItem('scurry:2026-09-27:0', '1')
+    localStorage.setItem('scurry:2026-09-27:1', '1')
+    localStorage.setItem('scurry:2026-09-27:2', '1')
     expect(clampDailyIndexToTierPrefs(GAME_KEYS.SCURRY, 3, makePrefs(), '2026-09-27')).toBe(3)
   })
 })

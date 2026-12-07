@@ -167,14 +167,16 @@ describe('bonus tier text', () => {
   })
 })
 
-describe('Honeycombs bonus tier (playtest set)', () => {
+describe('Honeycombs bonus tier (Sunday set)', () => {
   const bonus = puzzles.bonus ?? []
+  /** Curated from the 106-puzzle pool after two rating passes (21 dropped). */
+  const CURATED_BONUS_COUNT = 85
 
-  it('is large puzzles with 2 or 3 clues', () => {
-    expect(bonus.length).toBeGreaterThan(0)
+  it('is 85 large 3-clue puzzles', () => {
+    expect(bonus.length).toBe(CURATED_BONUS_COUNT)
     for (const p of bonus) {
       expect(p.size).toBe('large')
-      expect([2, 3]).toContain(p.clues.length)
+      expect(p.clues).toHaveLength(3)
     }
   })
 

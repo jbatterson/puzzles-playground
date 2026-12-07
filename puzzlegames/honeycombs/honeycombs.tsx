@@ -200,9 +200,10 @@ export default function Honeycombs() {
   const [completions, setCompletions] = useState(() => loadCompletions(daily.key))
   const [perfects, setPerfects] = useState(() => loadPerfects(daily.key))
   const bonusUnlocked = useMemo(() => {
+    void completions
     void perfects
     return isBonusUnlocked(GAME_KEYS.HONEYCOMBS, daily.key)
-  }, [daily.key, perfects])
+  }, [daily.key, completions, perfects])
   const tierSlots = useMemo(() => {
     void suitePrefsEpoch
     const base = getEnabledTierIndices(GAME_KEYS.HONEYCOMBS)
@@ -267,6 +268,7 @@ export default function Honeycombs() {
   const pendingSuiteModalAfterTraceRef = useRef<boolean>(false)
   const suiteModalFallbackTimeoutRef = useRef<ReturnType<typeof window.setTimeout> | null>(null)
   const allDailyDoneCompletionRef = useRef<boolean | null>(null)
+  const bonusUnlockedModalRef = useRef<boolean | null>(null)
   const bonusDoneRef = useRef<boolean | null>(null)
   const tutorialPuzzles = useMemo(() => puzzleData.tutorial || [], [])
 
@@ -403,14 +405,20 @@ export default function Honeycombs() {
     modalsOpenRef.current = showInstructions || showStats
   }, [showInstructions, showStats])
 
-  // When the suite becomes complete, wait for the board's win-trace `onWin` (bee + pulse), with a
-  // size-aware fallback deadline so any tier (small / medium / large) still opens the modal.
+  // When the suite becomes complete (or Bonus unlocks / finishes), wait for the board's win-trace
+  // `onWin` (bee + pulse), with a size-aware fallback so any tier still opens the modal.
   useEffect(() => {
     if (curateMode || mode !== 'daily') return
     const done = isSuiteCompleteForPrefs(GAME_KEYS.HONEYCOMBS, daily.key)
+    const unlocked = isBonusUnlocked(GAME_KEYS.HONEYCOMBS, daily.key)
     const bonusDone = !!completions[BONUS_SLOT]
-    if (allDailyDoneCompletionRef.current === null || bonusDoneRef.current === null) {
+    const primed =
+      allDailyDoneCompletionRef.current !== null &&
+      bonusUnlockedModalRef.current !== null &&
+      bonusDoneRef.current !== null
+    if (!primed) {
       allDailyDoneCompletionRef.current = done
+      bonusUnlockedModalRef.current = unlocked
       bonusDoneRef.current = bonusDone
       return
     }
@@ -419,8 +427,12 @@ export default function Honeycombs() {
       pendingSuiteModalAfterTraceRef.current = false
       clearSuiteModalFallback()
     }
+    const lateBonusUnlock =
+      unlocked && !bonusUnlockedModalRef.current && allDailyDoneCompletionRef.current === true
     const justFinished =
-      (done && !allDailyDoneCompletionRef.current) || (bonusDone && !bonusDoneRef.current)
+      lateBonusUnlock ||
+      (done && !allDailyDoneCompletionRef.current) ||
+      (bonusDone && !bonusDoneRef.current)
     if (justFinished) {
       pendingSuiteModalAfterTraceRef.current = true
       const maxTraceMs = daily.puzzles.reduce(
@@ -436,16 +448,26 @@ export default function Honeycombs() {
       }, maxTraceMs)
     }
     allDailyDoneCompletionRef.current = done
+    bonusUnlockedModalRef.current = unlocked
     bonusDoneRef.current = bonusDone
   }, [
     curateMode,
     mode,
     completions,
+    perfects,
     daily.key,
     daily.puzzles,
     suitePrefsEpoch,
     clearSuiteModalFallback,
   ])
+
+  const bonusDone = !!completions[BONUS_SLOT]
+
+  const goToBonusPuzzle = useCallback(() => {
+    setShowCompletionModal(false)
+    setMode('daily')
+    setDailyIdx(BONUS_SLOT)
+  }, [])
 
   const handleStatsClick = useCallback(() => {
     if (curateMode) {
@@ -692,6 +714,9 @@ export default function Honeycombs() {
         dateKey={daily.key}
         hubDiceCompletions={completions}
         hubDicePerfects={perfects}
+        bonusUnlocked={bonusUnlocked}
+        bonusComplete={bonusDone}
+        onBonusPuzzle={goToBonusPuzzle}
       />
       <PerfectSolveIntroModal
         show={showPerfectSolveIntro}

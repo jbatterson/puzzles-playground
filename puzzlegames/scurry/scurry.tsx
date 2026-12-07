@@ -420,9 +420,10 @@ const Scurry = () => {
   const [completions, setCompletions] = useState(() => loadCompletions(daily.key))
   const [perfects, setPerfects] = useState(() => loadPerfects(daily.key))
   const bonusUnlocked = useMemo(() => {
+    void completions
     void perfects
     return isBonusUnlocked(GAME_KEYS.SCURRY, daily.key)
-  }, [daily.key, perfects])
+  }, [daily.key, completions, perfects])
   const tierSlots = useMemo(() => {
     void suitePrefsEpoch
     const base = getEnabledTierIndices(GAME_KEYS.SCURRY)

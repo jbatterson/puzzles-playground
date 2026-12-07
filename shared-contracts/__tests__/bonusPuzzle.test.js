@@ -15,7 +15,7 @@ const MONDAY = '2026-09-28'
 describe('bonusPuzzle', () => {
   beforeEach(() => localStorage.clear())
 
-  it('supports rolypoly, scurry, and tumblebug', () => {
+  it('supports rolypoly, scurry, tumblebug, and honeycombs', () => {
     expect(hasBonusPuzzleSupport('rolypoly')).toBe(true)
     expect(hasBonusPuzzleSupport('scurry')).toBe(true)
     expect(hasBonusPuzzleSupport('tumblebug')).toBe(true)
@@ -29,7 +29,7 @@ describe('bonusPuzzle', () => {
     expect(isBonusDay(MONDAY)).toBe(false)
   })
 
-  it('unlocks on Sundays only when Easy, Med, and Hard are all starred', () => {
+  it('unlocks Roly Poly on Sundays only when Easy, Med, and Hard are all starred', () => {
     expect(isBonusUnlocked('rolypoly', SUNDAY)).toBe(false)
     localStorage.setItem(`rolypoly:${SUNDAY}:0`, '2')
     localStorage.setItem(`rolypoly:${SUNDAY}:1`, '2')
@@ -47,11 +47,30 @@ describe('bonusPuzzle', () => {
     expect(isBonusUnlocked('rolypoly', MONDAY)).toBe(false)
   })
 
-  it('unlocks Scurry after three Sunday stars', () => {
-    localStorage.setItem(`scurry:${SUNDAY}:0`, '2')
-    localStorage.setItem(`scurry:${SUNDAY}:1`, '2')
-    localStorage.setItem(`scurry:${SUNDAY}:2`, '2')
+  it('unlocks Scurry after three Sunday completions (stars not required)', () => {
+    localStorage.setItem(`scurry:${SUNDAY}:0`, '1')
+    localStorage.setItem(`scurry:${SUNDAY}:1`, '1')
+    expect(isBonusUnlocked('scurry', SUNDAY)).toBe(false)
+    localStorage.setItem(`scurry:${SUNDAY}:2`, '1')
     expect(isBonusUnlocked('scurry', SUNDAY)).toBe(true)
+  })
+
+  it('unlocks Honeycombs after three Sunday completions (stars not required)', () => {
+    localStorage.setItem(`honeycombs:${SUNDAY}:0`, '1')
+    localStorage.setItem(`honeycombs:${SUNDAY}:1`, '2')
+    localStorage.setItem(`honeycombs:${SUNDAY}:2`, '1')
+    expect(isBonusUnlocked('honeycombs', SUNDAY)).toBe(true)
+  })
+
+  it('still requires stars for Tumblebug unlock', () => {
+    localStorage.setItem(`tumblebug:${SUNDAY}:0`, '1')
+    localStorage.setItem(`tumblebug:${SUNDAY}:1`, '1')
+    localStorage.setItem(`tumblebug:${SUNDAY}:2`, '1')
+    expect(isBonusUnlocked('tumblebug', SUNDAY)).toBe(false)
+    localStorage.setItem(`tumblebug:${SUNDAY}:0`, '2')
+    localStorage.setItem(`tumblebug:${SUNDAY}:1`, '2')
+    localStorage.setItem(`tumblebug:${SUNDAY}:2`, '2')
+    expect(isBonusUnlocked('tumblebug', SUNDAY)).toBe(true)
   })
 
   it('tracks bonus completion on slot 3', () => {

@@ -20,7 +20,7 @@ export interface HoneycombsPuzzleData {
   easy: HoneycombsPuzzle[]
   medium: HoneycombsPuzzle[]
   hard: HoneycombsPuzzle[]
-  /** Playtest tier (3-clue puzzles); reachable in curate mode, not served as a daily puzzle. */
+  /** Sunday Bonus tier (3-clue Large puzzles); also reachable in curate mode. */
   bonus?: HoneycombsPuzzle[]
 }
 

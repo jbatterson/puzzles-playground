@@ -55,17 +55,24 @@ function formatBonusLine(gameKey, dateKey) {
   const movesRaw = lsGet(`${gameKey}:${dateKey}:${BONUS_SLOT}:moves`)
   const moves = movesRaw != null ? parseInt(movesRaw, 10) : null
   const perfect = lsGet(`${gameKey}:${dateKey}:${BONUS_SLOT}`) === '2'
+  let timePart = ''
+  if (isSuiteTimerEnabled()) {
+    const ms = readBonusGameElapsedMs(gameKey, dateKey)
+    if (ms != null) timePart = formatAllTenElapsedMsForShare(ms)
+  }
   let suffix = ''
   if (moves != null && Number.isFinite(moves)) {
+    // Roly / Tumblebug: "Bonus   🟩 (26 moves ⭐ 04:56)"
     const star = perfect ? ' ⭐' : ''
-    let timePart = ''
-    if (isSuiteTimerEnabled()) {
-      const ms = readBonusGameElapsedMs(gameKey, dateKey)
-      if (ms != null) timePart = ` ${formatAllTenElapsedMsForShare(ms)}`
+    const time = timePart ? ` ${timePart}` : ''
+    suffix = ` (${moves} moves${star}${time})`
+  } else if (perfect || timePart) {
+    // Scurry / Honeycombs: "Bonus   🟩 ⭐", or with timer "Bonus   🟩 (⭐ 04:56)"
+    if (timePart) {
+      suffix = perfect ? ` (⭐ ${timePart})` : ` (${timePart})`
+    } else {
+      suffix = ' ⭐'
     }
-    suffix = ` (${moves} moves${star}${timePart})`
-  } else if (perfect) {
-    suffix = ' ⭐'
   }
   return `Bonus   🟩${suffix}\n`
 }

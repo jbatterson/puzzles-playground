@@ -1,7 +1,9 @@
 /**
- * Optional 4th “bonus” daily slot for Roly Poly / Tumblebug.
- * Offered on Sundays only. Unlock requires stars (storage `'2'`) on Easy, Med,
- * and Hard — ignores dashboard tier prefs.
+ * Optional 4th “bonus” daily slot (Roly Poly, Tumblebug, Scurry, Honeycombs).
+ * Offered on Sundays only. Unlock ignores dashboard tier prefs.
+ *
+ * - Roly Poly / Tumblebug: Easy, Med, and Hard must all be starred (`'2'`).
+ * - Scurry / Honeycombs: Easy, Med, and Hard must all be completed (`'1'` or `'2'`).
  */
 
 import { GAME_KEYS } from './gameChrome.js'
@@ -18,6 +20,9 @@ const BONUS_GAME_KEY_SET = new Set([
   GAME_KEYS.HONEYCOMBS,
 ])
 
+/** Unlock by completing Easy/Med/Hard (not necessarily starring). */
+const BONUS_UNLOCK_ON_COMPLETE = new Set([GAME_KEYS.SCURRY, GAME_KEYS.HONEYCOMBS])
+
 /** Games that can offer a daily bonus puzzle. */
 export function hasBonusPuzzleSupport(gameKey) {
   return BONUS_GAME_KEY_SET.has(gameKey)
@@ -29,14 +34,20 @@ export function isBonusDay(dateKey) {
 }
 
 /**
- * True on Sundays when Easy, Med, and Hard are all starred for this game/date
+ * True on Sundays when Easy, Med, and Hard meet this game's unlock bar
  * (indices 0–2). Does not consult suite dashboard tier preferences.
  */
 export function isBonusUnlocked(gameKey, dateKey) {
   if (!hasBonusPuzzleSupport(gameKey) || !dateKey) return false
   if (!isBonusDay(dateKey)) return false
+  const completeOk = BONUS_UNLOCK_ON_COMPLETE.has(gameKey)
   for (let i = 0; i < 3; i++) {
-    if (lsGet(`${gameKey}:${dateKey}:${i}`) !== '2') return false
+    const v = lsGet(`${gameKey}:${dateKey}:${i}`)
+    if (completeOk) {
+      if (v !== '1' && v !== '2') return false
+    } else if (v !== '2') {
+      return false
+    }
   }
   return true
 }

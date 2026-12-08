@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { SOLUTION_PLAYBACK_MS, dirFromSolutionChar } from './tetrominoSolutionDirs.js'
 
 /**
- * Curate-mode Play / Pause for a stored solution string.
+ * Curate / Yesterday Show Solution playback for a stored solution string.
  *
- * - Play enabled at initial board, or while paused mid-solution.
- * - While playing, the control shows Pause.
- * - Manual interaction (move / undo) calls `noteManualInteraction` → gray Play until reset to initial.
+ * - Show Solution enabled at initial board, or while paused mid-solution.
+ * - While playing, the control shows Pause (via YesterdaySolutionNavButton).
+ * - Manual interaction (move / undo) calls `noteManualInteraction` → Reset until pristine.
  *
  * @param {object} opts
  * @param {boolean} opts.active — curate mode on
@@ -140,11 +140,8 @@ export function useCurateSolutionPlayback({
     hasSolution &&
     (status === 'playing' || status === 'paused' || (status === 'off' && isInitial))
 
-  const playbackButtonLabel = status === 'playing' ? 'Pause' : 'Play'
-
   return {
     playbackStatus: status,
-    playbackButtonLabel,
     playbackButtonEnabled,
     togglePlayback,
     noteManualInteraction,

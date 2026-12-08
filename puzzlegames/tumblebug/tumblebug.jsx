@@ -25,7 +25,8 @@ import useSuiteCompletionTimer from '../../src/shared/useSuiteCompletionTimer.js
 import useBonusCompletionTimer from '../../src/shared/useBonusCompletionTimer.js'
 import PlaygroundLinksModal from '../../src/shared/PlaygroundLinksModal.jsx'
 import { finalizeBonusGameTimer } from '@shared-contracts/bonusCompletionTimer.js'
-import { BONUS_SLOT, isBonusUnlocked } from '@shared-contracts/bonusPuzzle.js'
+import { BONUS_SLOT, isBonusComplete, isBonusUnlocked } from '@shared-contracts/bonusPuzzle.js'
+import { useYesterdayPracticePath } from '@shared/useYesterdayPracticePath'
 import useInstructionsGate from '../../src/shared/useInstructionsGate.js'
 import { MODAL_INTENTS } from '@shared-contracts/modalIntents.js'
 import { GAME_KEYS, getGameChrome } from '@shared-contracts/gameChrome.js'
@@ -65,6 +66,7 @@ import { getDailyKey, getDateLabel, getDayIndex } from '@shared-contracts/dailyP
 import {
   getYesterdayCalendarKey,
   getYesterdayNavDateLabel,
+  isYesterdayPracticePath,
   toPracticeStorageDateKey,
 } from '@shared-contracts/yesterdayPractice.js'
 
@@ -312,7 +314,44 @@ function PuzzleBoxes({
 export default function Tumblebug() {
   const chrome = getGameChrome(GAME_KEYS.TUMBLEBUG)
   const todayKey = useMemo(() => getDailyKey(), [])
-  const [viewingYesterday, setViewingYesterday] = useState(false)
+  const [mode, setMode] = useState(() => {
+    if (typeof window !== 'undefined' && isYesterdayPracticePath()) return 'daily'
+    return getInitialTutorialNav(GAME_KEYS.TUMBLEBUG, puzzleData.tutorial ?? []).mode
+  })
+  const [tutorialIdx, setTutorialIdx] = useState(
+    () => getInitialTutorialNav(GAME_KEYS.TUMBLEBUG, puzzleData.tutorial ?? []).tutorialIdx
+  )
+  const [dailyIdx, setDailyIdx] = useState(() => {
+    if (typeof window !== 'undefined' && isYesterdayPracticePath()) {
+      const pk = toPracticeStorageDateKey(getYesterdayCalendarKey())
+      const first = nextIncompleteEnabledTierExcluding(GAME_KEYS.TUMBLEBUG, pk, -1)
+      return first ?? clampDailyIndexToTierPrefs(GAME_KEYS.TUMBLEBUG, 0, undefined, pk) ?? 0
+    }
+    return resolveHubDailySlotWithPrefs(
+      GAME_KEYS.TUMBLEBUG,
+      getDailyKey(),
+      typeof window !== 'undefined' ? window.location.search : ''
+    )
+  })
+  const [showCompletionModal, setShowCompletionModal] = useState(false)
+
+  const applyEnterYesterday = useCallback(() => {
+    setShowCompletionModal(false)
+    setMode('daily')
+    const pk = toPracticeStorageDateKey(getYesterdayCalendarKey())
+    const first = nextIncompleteEnabledTierExcluding(GAME_KEYS.TUMBLEBUG, pk, -1)
+    setDailyIdx(first ?? clampDailyIndexToTierPrefs(GAME_KEYS.TUMBLEBUG, 0, undefined, pk) ?? 0)
+  }, [])
+  const applyExitYesterday = useCallback(() => {
+    setShowCompletionModal(false)
+    setMode('daily')
+    setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.TUMBLEBUG, 0, undefined, todayKey) ?? 0)
+  }, [todayKey])
+  const { viewingYesterday, exitToToday, toggleYesterday } = useYesterdayPracticePath({
+    onEnter: applyEnterYesterday,
+    onExit: applyExitYesterday,
+  })
+
   const daily = useMemo(
     () => getDailyPuzzles(viewingYesterday ? getYesterdayCalendarKey() : todayKey),
     [viewingYesterday, todayKey]
@@ -333,12 +372,6 @@ export default function Tumblebug() {
   const curateModeRef = useRef(false)
   const curateIdxRef = useRef(0)
 
-  const [mode, setMode] = useState(
-    () => getInitialTutorialNav(GAME_KEYS.TUMBLEBUG, puzzleData.tutorial ?? []).mode
-  )
-  const [tutorialIdx, setTutorialIdx] = useState(
-    () => getInitialTutorialNav(GAME_KEYS.TUMBLEBUG, puzzleData.tutorial ?? []).tutorialIdx
-  )
   const [tutorialHintMoveDismissed, setTutorialHintMoveDismissed] = useState(false)
   const [tutorialHintWalkDismissed, setTutorialHintWalkDismissed] = useState(false)
   const [tutorialHintStuckDismissed, setTutorialHintStuckDismissed] = useState(false)
@@ -351,23 +384,16 @@ export default function Tumblebug() {
   const [tutorialHintBallDismissed, setTutorialHintBallDismissed] = useState(false)
   const [tutorialHintStarDismissed, setTutorialHintStarDismissed] = useState(false)
   const [touchPrimary] = useState(isTouchPrimaryDevice)
-  const [dailyIdx, setDailyIdx] = useState(() =>
-    resolveHubDailySlotWithPrefs(
-      GAME_KEYS.TUMBLEBUG,
-      getDailyKey(),
-      typeof window !== 'undefined' ? window.location.search : ''
-    )
-  )
   const suitePrefsEpoch = useSuitePrefsEpoch()
   const [completions, setCompletions] = useState(() => loadCompletions(todayKey))
   const [perfects, setPerfects] = useState(() => loadPerfects(todayKey))
   const [moveCounts, setMoveCounts] = useState(() => loadMoveCounts(todayKey))
-  // Today: unlock from live progress. Yesterday practice: only if official day was 3-starred.
-  const bonusUnlockKey = viewingYesterday ? daily.key : progressKey
+  // Practice (and live) unlock from the same progress key so Yesterday never
+  // shows the bonus die from official Sunday completions.
   const bonusUnlocked = useMemo(() => {
     void perfects
-    return isBonusUnlocked(GAME_KEYS.TUMBLEBUG, bonusUnlockKey)
-  }, [bonusUnlockKey, perfects])
+    return isBonusUnlocked(GAME_KEYS.TUMBLEBUG, progressKey)
+  }, [progressKey, perfects])
   const tierSlots = useMemo(() => {
     void suitePrefsEpoch
     const base = getEnabledTierIndices(GAME_KEYS.TUMBLEBUG)
@@ -405,19 +431,24 @@ export default function Tumblebug() {
   const [showLinks, setShowLinks] = useState(false)
   const [showStats, setShowStats] = useState(false)
   const [curateCopyHint, setCurateCopyHint] = useState(null)
-  const [showCompletionModal, setShowCompletionModal] = useState(false)
   const allDailyDoneCompletionRef = useRef(null)
   const bonusUnlockedModalRef = useRef(null)
   const bonusCompleteModalRef = useRef(null)
+  const pendingCompletionModalRef = useRef(null)
   const completionMarkedRef = useRef(false)
 
   useEffect(() => {
+    if (pendingCompletionModalRef.current != null) {
+      window.clearTimeout(pendingCompletionModalRef.current)
+      pendingCompletionModalRef.current = null
+    }
     setCompletions(loadCompletions(progressKey))
     setPerfects(loadPerfects(progressKey))
     setMoveCounts(loadMoveCounts(progressKey))
-    allDailyDoneCompletionRef.current = null
-    bonusUnlockedModalRef.current = null
-    bonusCompleteModalRef.current = null
+    // Prime from storage so revisiting a finished practice day does not re-open the modal.
+    allDailyDoneCompletionRef.current = isSuiteCompleteForPrefs(GAME_KEYS.TUMBLEBUG, progressKey)
+    bonusUnlockedModalRef.current = isBonusUnlocked(GAME_KEYS.TUMBLEBUG, progressKey)
+    bonusCompleteModalRef.current = isBonusComplete(GAME_KEYS.TUMBLEBUG, progressKey)
   }, [progressKey])
 
   useEffect(() => {
@@ -479,10 +510,10 @@ export default function Tumblebug() {
       GAME_KEYS.TUMBLEBUG,
       dailyIdx,
       undefined,
-      bonusUnlockKey
+      progressKey
     )
     if (c !== dailyIdx) setDailyIdx(c)
-  }, [curateMode, mode, suitePrefsEpoch, dailyIdx, bonusUnlockKey, bonusUnlocked])
+  }, [curateMode, mode, suitePrefsEpoch, dailyIdx, progressKey, bonusUnlocked])
 
   useLayoutEffect(() => {
     completionMarkedRef.current = false
@@ -576,7 +607,6 @@ export default function Tumblebug() {
 
   const {
     playbackStatus,
-    playbackButtonLabel,
     playbackButtonEnabled,
     togglePlayback,
     noteManualInteraction,
@@ -751,8 +781,9 @@ export default function Tumblebug() {
   useEffect(() => {
     if (curateMode || mode !== 'daily') return
     const done = isSuiteCompleteForPrefs(GAME_KEYS.TUMBLEBUG, progressKey)
-    const unlocked = isBonusUnlocked(GAME_KEYS.TUMBLEBUG, bonusUnlockKey)
-    const bonusDoneNow = !!completions[BONUS_SLOT]
+    const unlocked = isBonusUnlocked(GAME_KEYS.TUMBLEBUG, progressKey)
+    // Storage, not `completions` state: state lags one render after switching days.
+    const bonusDoneNow = isBonusComplete(GAME_KEYS.TUMBLEBUG, progressKey)
 
     const primed =
       allDailyDoneCompletionRef.current !== null &&
@@ -765,14 +796,20 @@ export default function Tumblebug() {
       const suiteJustFinished = done && !allDailyDoneCompletionRef.current
       const bonusJustFinished = bonusDoneNow && !bonusCompleteModalRef.current
       if (lateBonusUnlock || suiteJustFinished || bonusJustFinished) {
-        window.setTimeout(() => setShowCompletionModal(true), TUMBLEBUG_SUITE_MODAL_MS)
+        if (pendingCompletionModalRef.current != null) {
+          window.clearTimeout(pendingCompletionModalRef.current)
+        }
+        pendingCompletionModalRef.current = window.setTimeout(() => {
+          pendingCompletionModalRef.current = null
+          setShowCompletionModal(true)
+        }, TUMBLEBUG_SUITE_MODAL_MS)
       }
     }
 
     allDailyDoneCompletionRef.current = done
     bonusUnlockedModalRef.current = unlocked
     bonusCompleteModalRef.current = bonusDoneNow
-  }, [curateMode, mode, completions, perfects, progressKey, bonusUnlockKey, suitePrefsEpoch])
+  }, [curateMode, mode, completions, perfects, progressKey, suitePrefsEpoch])
 
   const suiteDone = isSuiteCompleteForPrefs(GAME_KEYS.TUMBLEBUG, progressKey)
   const bonusDone = !!completions[BONUS_SLOT]
@@ -875,13 +912,13 @@ export default function Tumblebug() {
     if (mode === 'tutorial') {
       if (tutorialIdx < puzzleData.tutorial.length - 1) setTutorialIdx((i) => i + 1)
       else {
-        setViewingYesterday(false)
+        exitToToday()
         setMode('daily')
-        setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.TUMBLEBUG, 0, undefined, progressKey))
+        setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.TUMBLEBUG, 0, undefined, todayKey) ?? 0)
       }
     } else if (
       isSuiteCompleteForPrefs(GAME_KEYS.TUMBLEBUG, progressKey) &&
-      isBonusUnlocked(GAME_KEYS.TUMBLEBUG, bonusUnlockKey) &&
+      isBonusUnlocked(GAME_KEYS.TUMBLEBUG, progressKey) &&
       !completions[BONUS_SLOT]
     ) {
       setSolved(false)
@@ -897,13 +934,6 @@ export default function Tumblebug() {
     }
   }
 
-  const exitYesterdayToToday = useCallback(() => {
-    setShowCompletionModal(false)
-    setViewingYesterday(false)
-    setMode('daily')
-    setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.TUMBLEBUG, 0, undefined, todayKey))
-  }, [todayKey])
-
   const goToBonusPuzzle = useCallback(() => {
     setShowCompletionModal(false)
     setMode('daily')
@@ -911,22 +941,6 @@ export default function Tumblebug() {
     setCelebrating(false)
     setDailyIdx(BONUS_SLOT)
   }, [])
-
-  const handleToggleYesterday = useCallback(() => {
-    setShowCompletionModal(false)
-    setViewingYesterday((was) => {
-      const next = !was
-      if (next) {
-        setMode('daily')
-        const pk = toPracticeStorageDateKey(getYesterdayCalendarKey())
-        const first = nextIncompleteEnabledTierExcluding(GAME_KEYS.TUMBLEBUG, pk, -1)
-        setDailyIdx(first ?? clampDailyIndexToTierPrefs(GAME_KEYS.TUMBLEBUG, 0, undefined, pk))
-      } else {
-        setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.TUMBLEBUG, 0, undefined, todayKey))
-      }
-      return next
-    })
-  }, [todayKey])
 
   const handleStatsClick = useCallback(() => {
     if (curateMode) {
@@ -1083,14 +1097,14 @@ export default function Tumblebug() {
           onStats: handleStatsClick,
           onHelp: () => setShowInstructions(true),
           onTutorial: () => {
-            setViewingYesterday(false)
+            exitToToday()
             setMode('tutorial')
             setTutorialIdx(0)
           },
           hasTutorial: (puzzleData.tutorial?.length ?? 0) > 0,
           showYesterdayToggle: !curateMode && mode === 'daily',
           viewingYesterday,
-          onToggleYesterday: handleToggleYesterday,
+          onToggleYesterday: toggleYesterday,
         }}
       />
 
@@ -1111,14 +1125,13 @@ export default function Tumblebug() {
             </>
           }
           rightSlot={
-            <button
-              type="button"
-              className="skip-link"
-              disabled={!playbackButtonEnabled}
-              onClick={togglePlayback}
-            >
-              {playbackButtonLabel}
-            </button>
+            <YesterdaySolutionNavButton
+              playbackEnabled={playbackButtonEnabled}
+              playbackStatus={playbackStatus}
+              onTogglePlayback={togglePlayback}
+              onReset={handleReset}
+              canReset={history.length > 0}
+            />
           }
         />
       ) : mode === 'tutorial' ? (
@@ -1507,7 +1520,7 @@ export default function Tumblebug() {
         hubDicePerfects={perfects}
         hubDiceMoveCounts={moveCounts}
         practiceMode={viewingYesterday}
-        onTodaysPuzzle={exitYesterdayToToday}
+        onTodaysPuzzle={exitToToday}
         bonusUnlocked={bonusUnlocked}
         bonusComplete={bonusDone}
         onBonusPuzzle={goToBonusPuzzle}

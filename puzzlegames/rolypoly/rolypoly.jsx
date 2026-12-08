@@ -14,7 +14,8 @@ import useSuiteCompletionTimer from '../../src/shared/useSuiteCompletionTimer.js
 import useBonusCompletionTimer from '../../src/shared/useBonusCompletionTimer.js'
 import PlaygroundLinksModal from '../../src/shared/PlaygroundLinksModal.jsx'
 import { finalizeBonusGameTimer } from '@shared-contracts/bonusCompletionTimer.js'
-import { BONUS_SLOT, isBonusUnlocked } from '@shared-contracts/bonusPuzzle.js'
+import { BONUS_SLOT, isBonusComplete, isBonusUnlocked } from '@shared-contracts/bonusPuzzle.js'
+import { useYesterdayPracticePath } from '@shared/useYesterdayPracticePath'
 import useInstructionsGate from '../../src/shared/useInstructionsGate.js'
 import { MODAL_INTENTS } from '@shared-contracts/modalIntents.js'
 import { GAME_KEYS, getGameChrome } from '@shared-contracts/gameChrome.js'
@@ -53,6 +54,7 @@ import { getDailyKey, getDateLabel, getDayIndex } from '@shared-contracts/dailyP
 import {
   getYesterdayCalendarKey,
   getYesterdayNavDateLabel,
+  isYesterdayPracticePath,
   toPracticeStorageDateKey,
 } from '@shared-contracts/yesterdayPractice.js'
 
@@ -365,7 +367,44 @@ function PuzzleBoxes({
 export default function RolyPoly() {
   const chrome = getGameChrome(GAME_KEYS.ROLYPOLY)
   const todayKey = useMemo(() => getDailyKey(), [])
-  const [viewingYesterday, setViewingYesterday] = useState(false)
+  const [mode, setMode] = useState(() => {
+    if (typeof window !== 'undefined' && isYesterdayPracticePath()) return 'daily'
+    return getInitialTutorialNav(GAME_KEYS.ROLYPOLY, puzzleData.tutorial ?? []).mode
+  })
+  const [tutorialIdx, setTutorialIdx] = useState(
+    () => getInitialTutorialNav(GAME_KEYS.ROLYPOLY, puzzleData.tutorial ?? []).tutorialIdx
+  )
+  const [dailyIdx, setDailyIdx] = useState(() => {
+    if (typeof window !== 'undefined' && isYesterdayPracticePath()) {
+      const pk = toPracticeStorageDateKey(getYesterdayCalendarKey())
+      const first = nextIncompleteEnabledTierExcluding(GAME_KEYS.ROLYPOLY, pk, -1)
+      return first ?? clampDailyIndexToTierPrefs(GAME_KEYS.ROLYPOLY, 0, undefined, pk) ?? 0
+    }
+    return resolveHubDailySlotWithPrefs(
+      GAME_KEYS.ROLYPOLY,
+      getDailyKey(),
+      typeof window !== 'undefined' ? window.location.search : ''
+    )
+  })
+  const [showCompletionModal, setShowCompletionModal] = useState(false)
+
+  const applyEnterYesterday = useCallback(() => {
+    setShowCompletionModal(false)
+    setMode('daily')
+    const pk = toPracticeStorageDateKey(getYesterdayCalendarKey())
+    const first = nextIncompleteEnabledTierExcluding(GAME_KEYS.ROLYPOLY, pk, -1)
+    setDailyIdx(first ?? clampDailyIndexToTierPrefs(GAME_KEYS.ROLYPOLY, 0, undefined, pk) ?? 0)
+  }, [])
+  const applyExitYesterday = useCallback(() => {
+    setShowCompletionModal(false)
+    setMode('daily')
+    setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.ROLYPOLY, 0, undefined, todayKey) ?? 0)
+  }, [todayKey])
+  const { viewingYesterday, exitToToday, toggleYesterday } = useYesterdayPracticePath({
+    onEnter: applyEnterYesterday,
+    onExit: applyExitYesterday,
+  })
+
   const daily = useMemo(
     () => getDailyPuzzles(viewingYesterday ? getYesterdayCalendarKey() : todayKey),
     [viewingYesterday, todayKey]
@@ -387,29 +426,16 @@ export default function RolyPoly() {
   const curateIdxRef = useRef(0)
   const animTimerRef = useRef(null)
 
-  const [mode, setMode] = useState(
-    () => getInitialTutorialNav(GAME_KEYS.ROLYPOLY, puzzleData.tutorial ?? []).mode
-  )
-  const [tutorialIdx, setTutorialIdx] = useState(
-    () => getInitialTutorialNav(GAME_KEYS.ROLYPOLY, puzzleData.tutorial ?? []).tutorialIdx
-  )
-  const [dailyIdx, setDailyIdx] = useState(() =>
-    resolveHubDailySlotWithPrefs(
-      GAME_KEYS.ROLYPOLY,
-      getDailyKey(),
-      typeof window !== 'undefined' ? window.location.search : ''
-    )
-  )
   const suitePrefsEpoch = useSuitePrefsEpoch()
   const [completions, setCompletions] = useState(() => loadCompletions(todayKey))
   const [perfects, setPerfects] = useState(() => loadPerfects(todayKey))
   const [moveCounts, setMoveCounts] = useState(() => loadMoveCounts(todayKey))
-  // Today: unlock from live progress. Yesterday practice: only if official day was 3-starred.
-  const bonusUnlockKey = viewingYesterday ? daily.key : progressKey
+  // Practice (and live) unlock from the same progress key so Yesterday never
+  // shows the bonus die from official Sunday completions.
   const bonusUnlocked = useMemo(() => {
     void perfects
-    return isBonusUnlocked(GAME_KEYS.ROLYPOLY, bonusUnlockKey)
-  }, [bonusUnlockKey, perfects])
+    return isBonusUnlocked(GAME_KEYS.ROLYPOLY, progressKey)
+  }, [progressKey, perfects])
   const tierSlots = useMemo(() => {
     void suitePrefsEpoch
     const base = getEnabledTierIndices(GAME_KEYS.ROLYPOLY)
@@ -462,19 +488,24 @@ export default function RolyPoly() {
       Array.from({ length: puzzleData.tutorial?.length ?? 0 }, (_, idx) => [idx, false])
     )
   )
-  const [showCompletionModal, setShowCompletionModal] = useState(false)
   const allDailyDoneCompletionRef = useRef(null)
   const bonusUnlockedModalRef = useRef(null)
   const bonusCompleteModalRef = useRef(null)
+  const pendingCompletionModalRef = useRef(null)
   const completionMarkedRef = useRef(false)
 
   useEffect(() => {
+    if (pendingCompletionModalRef.current != null) {
+      window.clearTimeout(pendingCompletionModalRef.current)
+      pendingCompletionModalRef.current = null
+    }
     setCompletions(loadCompletions(progressKey))
     setPerfects(loadPerfects(progressKey))
     setMoveCounts(loadMoveCounts(progressKey))
-    allDailyDoneCompletionRef.current = null
-    bonusUnlockedModalRef.current = null
-    bonusCompleteModalRef.current = null
+    // Prime from storage so revisiting a finished practice day does not re-open the modal.
+    allDailyDoneCompletionRef.current = isSuiteCompleteForPrefs(GAME_KEYS.ROLYPOLY, progressKey)
+    bonusUnlockedModalRef.current = isBonusUnlocked(GAME_KEYS.ROLYPOLY, progressKey)
+    bonusCompleteModalRef.current = isBonusComplete(GAME_KEYS.ROLYPOLY, progressKey)
   }, [progressKey])
 
   useEffect(() => {
@@ -538,9 +569,9 @@ export default function RolyPoly() {
 
   useEffect(() => {
     if (curateMode || mode !== 'daily') return
-    const c = clampDailyIndexToTierPrefs(GAME_KEYS.ROLYPOLY, dailyIdx, undefined, bonusUnlockKey)
+    const c = clampDailyIndexToTierPrefs(GAME_KEYS.ROLYPOLY, dailyIdx, undefined, progressKey)
     if (c !== dailyIdx) setDailyIdx(c)
-  }, [curateMode, mode, suitePrefsEpoch, dailyIdx, bonusUnlockKey, bonusUnlocked])
+  }, [curateMode, mode, suitePrefsEpoch, dailyIdx, progressKey, bonusUnlocked])
 
   // useLayoutEffect: puzzle switch must clear `solved` before useEffect (markComplete) runs;
   // otherwise stale solved=true from the previous tier marks the new daily slot complete.
@@ -649,7 +680,6 @@ export default function RolyPoly() {
 
   const {
     playbackStatus,
-    playbackButtonLabel,
     playbackButtonEnabled,
     togglePlayback,
     noteManualInteraction,
@@ -753,8 +783,9 @@ export default function RolyPoly() {
   useEffect(() => {
     if (curateMode || mode !== 'daily') return
     const done = isSuiteCompleteForPrefs(GAME_KEYS.ROLYPOLY, progressKey)
-    const unlocked = isBonusUnlocked(GAME_KEYS.ROLYPOLY, bonusUnlockKey)
-    const bonusDoneNow = !!completions[BONUS_SLOT]
+    const unlocked = isBonusUnlocked(GAME_KEYS.ROLYPOLY, progressKey)
+    // Storage, not `completions` state: state lags one render after switching days.
+    const bonusDoneNow = isBonusComplete(GAME_KEYS.ROLYPOLY, progressKey)
 
     const primed =
       allDailyDoneCompletionRef.current !== null &&
@@ -767,14 +798,20 @@ export default function RolyPoly() {
       const suiteJustFinished = done && !allDailyDoneCompletionRef.current
       const bonusJustFinished = bonusDoneNow && !bonusCompleteModalRef.current
       if (lateBonusUnlock || suiteJustFinished || bonusJustFinished) {
-        window.setTimeout(() => setShowCompletionModal(true), ROLYPOLY_SUITE_MODAL_MS)
+        if (pendingCompletionModalRef.current != null) {
+          window.clearTimeout(pendingCompletionModalRef.current)
+        }
+        pendingCompletionModalRef.current = window.setTimeout(() => {
+          pendingCompletionModalRef.current = null
+          setShowCompletionModal(true)
+        }, ROLYPOLY_SUITE_MODAL_MS)
       }
     }
 
     allDailyDoneCompletionRef.current = done
     bonusUnlockedModalRef.current = unlocked
     bonusCompleteModalRef.current = bonusDoneNow
-  }, [curateMode, mode, completions, perfects, progressKey, bonusUnlockKey, suitePrefsEpoch])
+  }, [curateMode, mode, completions, perfects, progressKey, suitePrefsEpoch])
 
   const suiteDone = isSuiteCompleteForPrefs(GAME_KEYS.ROLYPOLY, progressKey)
   const bonusDone = !!completions[BONUS_SLOT]
@@ -879,13 +916,13 @@ export default function RolyPoly() {
     if (mode === 'tutorial') {
       if (tutorialIdx < puzzleData.tutorial.length - 1) setTutorialIdx((i) => i + 1)
       else {
-        setViewingYesterday(false)
+        exitToToday()
         setMode('daily')
-        setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.ROLYPOLY, 0, undefined, progressKey))
+        setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.ROLYPOLY, 0, undefined, todayKey) ?? 0)
       }
     } else if (
       isSuiteCompleteForPrefs(GAME_KEYS.ROLYPOLY, progressKey) &&
-      isBonusUnlocked(GAME_KEYS.ROLYPOLY, bonusUnlockKey) &&
+      isBonusUnlocked(GAME_KEYS.ROLYPOLY, progressKey) &&
       !completions[BONUS_SLOT]
     ) {
       setSolved(false)
@@ -899,35 +936,12 @@ export default function RolyPoly() {
     }
   }
 
-  const exitYesterdayToToday = useCallback(() => {
-    setShowCompletionModal(false)
-    setViewingYesterday(false)
-    setMode('daily')
-    setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.ROLYPOLY, 0, undefined, todayKey))
-  }, [todayKey])
-
   const goToBonusPuzzle = useCallback(() => {
     setShowCompletionModal(false)
     setMode('daily')
     setSolved(false)
     setDailyIdx(BONUS_SLOT)
   }, [])
-
-  const handleToggleYesterday = useCallback(() => {
-    setShowCompletionModal(false)
-    setViewingYesterday((was) => {
-      const next = !was
-      if (next) {
-        setMode('daily')
-        const pk = toPracticeStorageDateKey(getYesterdayCalendarKey())
-        const first = nextIncompleteEnabledTierExcluding(GAME_KEYS.ROLYPOLY, pk, -1)
-        setDailyIdx(first ?? clampDailyIndexToTierPrefs(GAME_KEYS.ROLYPOLY, 0, undefined, pk))
-      } else {
-        setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.ROLYPOLY, 0, undefined, todayKey))
-      }
-      return next
-    })
-  }, [todayKey])
 
   const handleStatsClick = useCallback(() => {
     if (curateMode) {
@@ -1022,14 +1036,14 @@ export default function RolyPoly() {
           onStats: handleStatsClick,
           onHelp: () => setShowInstructions(true),
           onTutorial: () => {
-            setViewingYesterday(false)
+            exitToToday()
             setMode('tutorial')
             setTutorialIdx(0)
           },
           hasTutorial: (puzzleData.tutorial?.length ?? 0) > 0,
           showYesterdayToggle: !curateMode && mode === 'daily',
           viewingYesterday,
-          onToggleYesterday: handleToggleYesterday,
+          onToggleYesterday: toggleYesterday,
         }}
       />
 
@@ -1050,14 +1064,13 @@ export default function RolyPoly() {
             </>
           }
           rightSlot={
-            <button
-              type="button"
-              className="skip-link"
-              disabled={!playbackButtonEnabled}
-              onClick={togglePlayback}
-            >
-              {playbackButtonLabel}
-            </button>
+            <YesterdaySolutionNavButton
+              playbackEnabled={playbackButtonEnabled}
+              playbackStatus={playbackStatus}
+              onTogglePlayback={togglePlayback}
+              onReset={handleReset}
+              canReset={history.length > 0}
+            />
           }
         />
       ) : mode === 'tutorial' ? (
@@ -1341,7 +1354,7 @@ export default function RolyPoly() {
         hubDicePerfects={perfects}
         hubDiceMoveCounts={moveCounts}
         practiceMode={viewingYesterday}
-        onTodaysPuzzle={exitYesterdayToToday}
+        onTodaysPuzzle={exitToToday}
         bonusUnlocked={bonusUnlocked}
         bonusComplete={bonusDone}
         onBonusPuzzle={goToBonusPuzzle}

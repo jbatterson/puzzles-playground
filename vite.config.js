@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import { yesterdayPracticeFallbackPlugin } from './tools/viteYesterdayPracticeFallback.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -30,6 +31,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       react(),
+      yesterdayPracticeFallbackPlugin(),
       // Same-origin GitHub Pages assets do not need crossorigin; some browsers mishandle module + crossorigin.
       {
         name: 'strip-html-crossorigin',
@@ -68,10 +70,15 @@ export default defineConfig(({ mode }) => {
           sumtiles: 'puzzlegames/sumtiles/index.html',
           productiles: 'puzzlegames/productiles/index.html',
           rolypoly: 'puzzlegames/rolypoly/index.html',
+          rolypolyYesterday: 'puzzlegames/rolypoly/yesterday/index.html',
           scurry: 'puzzlegames/scurry/index.html',
+          scurryYesterday: 'puzzlegames/scurry/yesterday/index.html',
           tumblebug: 'puzzlegames/tumblebug/index.html',
+          tumblebugYesterday: 'puzzlegames/tumblebug/yesterday/index.html',
           scuttlebug: 'puzzlegames/scuttlebug/index.html',
+          scuttlebugYesterday: 'puzzlegames/scuttlebug/yesterday/index.html',
           honeycombs: 'puzzlegames/honeycombs/index.html',
+          honeycombsYesterday: 'puzzlegames/honeycombs/yesterday/index.html',
         },
       },
     },

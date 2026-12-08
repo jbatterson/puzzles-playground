@@ -61,8 +61,10 @@ import { getDailyKey, getDateLabel, getDayIndex } from '@shared-contracts/dailyP
 import {
   getYesterdayCalendarKey,
   getYesterdayNavDateLabel,
+  isYesterdayPracticePath,
   toPracticeStorageDateKey,
 } from '@shared-contracts/yesterdayPractice.js'
+import { useYesterdayPracticePath } from '@shared/useYesterdayPracticePath'
 
 const SCUTTLEBUG_MAX_CELL_PX = 80
 const SCUTTLEBUG_SUITE_MODAL_MS = 500
@@ -259,7 +261,44 @@ function PuzzleBoxes({
 export default function Scuttlebug() {
   const chrome = getGameChrome(GAME_KEYS.SCUTTLEBUG)
   const todayKey = useMemo(() => getDailyKey(), [])
-  const [viewingYesterday, setViewingYesterday] = useState(false)
+  const [mode, setMode] = useState(() => {
+    if (typeof window !== 'undefined' && isYesterdayPracticePath()) return 'daily'
+    return getInitialTutorialNav(GAME_KEYS.SCUTTLEBUG, puzzleData.tutorial ?? []).mode
+  })
+  const [tutorialIdx, setTutorialIdx] = useState(
+    () => getInitialTutorialNav(GAME_KEYS.SCUTTLEBUG, puzzleData.tutorial ?? []).tutorialIdx
+  )
+  const [dailyIdx, setDailyIdx] = useState(() => {
+    if (typeof window !== 'undefined' && isYesterdayPracticePath()) {
+      const pk = toPracticeStorageDateKey(getYesterdayCalendarKey())
+      const first = nextIncompleteEnabledTierExcluding(GAME_KEYS.SCUTTLEBUG, pk, -1)
+      return first ?? clampDailyIndexToTierPrefs(GAME_KEYS.SCUTTLEBUG, 0, undefined, pk) ?? 0
+    }
+    return resolveHubDailySlotWithPrefs(
+      GAME_KEYS.SCUTTLEBUG,
+      getDailyKey(),
+      typeof window !== 'undefined' ? window.location.search : ''
+    )
+  })
+  const [showCompletionModal, setShowCompletionModal] = useState(false)
+
+  const applyEnterYesterday = useCallback(() => {
+    setShowCompletionModal(false)
+    setMode('daily')
+    const pk = toPracticeStorageDateKey(getYesterdayCalendarKey())
+    const first = nextIncompleteEnabledTierExcluding(GAME_KEYS.SCUTTLEBUG, pk, -1)
+    setDailyIdx(first ?? clampDailyIndexToTierPrefs(GAME_KEYS.SCUTTLEBUG, 0, undefined, pk) ?? 0)
+  }, [])
+  const applyExitYesterday = useCallback(() => {
+    setShowCompletionModal(false)
+    setMode('daily')
+    setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.SCUTTLEBUG, 0, undefined, todayKey) ?? 0)
+  }, [todayKey])
+  const { viewingYesterday, exitToToday, toggleYesterday } = useYesterdayPracticePath({
+    onEnter: applyEnterYesterday,
+    onExit: applyExitYesterday,
+  })
+
   const daily = useMemo(
     () => getDailyPuzzles(viewingYesterday ? getYesterdayCalendarKey() : todayKey),
     [viewingYesterday, todayKey]
@@ -280,19 +319,6 @@ export default function Scuttlebug() {
   const curateModeRef = useRef(false)
   const curateIdxRef = useRef(0)
 
-  const [mode, setMode] = useState(
-    () => getInitialTutorialNav(GAME_KEYS.SCUTTLEBUG, puzzleData.tutorial ?? []).mode
-  )
-  const [tutorialIdx, setTutorialIdx] = useState(
-    () => getInitialTutorialNav(GAME_KEYS.SCUTTLEBUG, puzzleData.tutorial ?? []).tutorialIdx
-  )
-  const [dailyIdx, setDailyIdx] = useState(() =>
-    resolveHubDailySlotWithPrefs(
-      GAME_KEYS.SCUTTLEBUG,
-      getDailyKey(),
-      typeof window !== 'undefined' ? window.location.search : ''
-    )
-  )
   const suitePrefsEpoch = useSuitePrefsEpoch()
   const tierSlots = useMemo(() => {
     void suitePrefsEpoch
@@ -334,15 +360,20 @@ export default function Scuttlebug() {
   const [showLinks, setShowLinks] = useState(false)
   const [showStats, setShowStats] = useState(false)
   const [curateCopyHint, setCurateCopyHint] = useState(null)
-  const [showCompletionModal, setShowCompletionModal] = useState(false)
   const allDailyDoneCompletionRef = useRef(null)
+  const pendingCompletionModalRef = useRef(null)
   const completionMarkedRef = useRef(false)
 
   useEffect(() => {
+    if (pendingCompletionModalRef.current != null) {
+      window.clearTimeout(pendingCompletionModalRef.current)
+      pendingCompletionModalRef.current = null
+    }
     setCompletions(loadCompletions(progressKey))
     setPerfects(loadPerfects(progressKey))
     setMoveCounts(loadMoveCounts(progressKey))
-    allDailyDoneCompletionRef.current = null
+    // Prime from storage so revisiting a finished practice day does not re-open the modal.
+    allDailyDoneCompletionRef.current = isSuiteCompleteForPrefs(GAME_KEYS.SCUTTLEBUG, progressKey)
   }, [progressKey])
 
   useEffect(() => {
@@ -495,7 +526,6 @@ export default function Scuttlebug() {
 
   const {
     playbackStatus,
-    playbackButtonLabel,
     playbackButtonEnabled,
     togglePlayback,
     noteManualInteraction,
@@ -657,7 +687,13 @@ export default function Scuttlebug() {
       return
     }
     if (done && !allDailyDoneCompletionRef.current) {
-      window.setTimeout(() => setShowCompletionModal(true), SCUTTLEBUG_SUITE_MODAL_MS)
+      if (pendingCompletionModalRef.current != null) {
+        window.clearTimeout(pendingCompletionModalRef.current)
+      }
+      pendingCompletionModalRef.current = window.setTimeout(() => {
+        pendingCompletionModalRef.current = null
+        setShowCompletionModal(true)
+      }, SCUTTLEBUG_SUITE_MODAL_MS)
     }
     allDailyDoneCompletionRef.current = done
   }, [curateMode, mode, completions, progressKey, suitePrefsEpoch])
@@ -745,9 +781,9 @@ export default function Scuttlebug() {
     if (mode === 'tutorial') {
       if (tutorialIdx < puzzleData.tutorial.length - 1) setTutorialIdx((i) => i + 1)
       else {
-        setViewingYesterday(false)
+        exitToToday()
         setMode('daily')
-        setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.SCUTTLEBUG, 0))
+        setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.SCUTTLEBUG, 0, undefined, todayKey) ?? 0)
       }
     } else {
       const next = nextIncompleteEnabledTierExcluding(GAME_KEYS.SCUTTLEBUG, progressKey, dailyIdx)
@@ -758,29 +794,6 @@ export default function Scuttlebug() {
       }
     }
   }
-
-  const exitYesterdayToToday = useCallback(() => {
-    setShowCompletionModal(false)
-    setViewingYesterday(false)
-    setMode('daily')
-    setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.SCUTTLEBUG, 0))
-  }, [])
-
-  const handleToggleYesterday = useCallback(() => {
-    setShowCompletionModal(false)
-    setViewingYesterday((was) => {
-      const next = !was
-      if (next) {
-        setMode('daily')
-        const pk = toPracticeStorageDateKey(getYesterdayCalendarKey())
-        const first = nextIncompleteEnabledTierExcluding(GAME_KEYS.SCUTTLEBUG, pk, -1)
-        setDailyIdx(first ?? clampDailyIndexToTierPrefs(GAME_KEYS.SCUTTLEBUG, 0))
-      } else {
-        setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.SCUTTLEBUG, 0))
-      }
-      return next
-    })
-  }, [])
 
   const handleStatsClick = useCallback(() => {
     if (curateMode) {
@@ -937,14 +950,14 @@ export default function Scuttlebug() {
           onStats: handleStatsClick,
           onHelp: () => setShowInstructions(true),
           onTutorial: () => {
-            setViewingYesterday(false)
+            exitToToday()
             setMode('tutorial')
             setTutorialIdx(0)
           },
           hasTutorial: (puzzleData.tutorial?.length ?? 0) > 0,
           showYesterdayToggle: !curateMode && mode === 'daily',
           viewingYesterday,
-          onToggleYesterday: handleToggleYesterday,
+          onToggleYesterday: toggleYesterday,
         }}
       />
 
@@ -965,14 +978,13 @@ export default function Scuttlebug() {
             </>
           }
           rightSlot={
-            <button
-              type="button"
-              className="skip-link"
-              disabled={!playbackButtonEnabled}
-              onClick={togglePlayback}
-            >
-              {playbackButtonLabel}
-            </button>
+            <YesterdaySolutionNavButton
+              playbackEnabled={playbackButtonEnabled}
+              playbackStatus={playbackStatus}
+              onTogglePlayback={togglePlayback}
+              onReset={handleReset}
+              canReset={history.length > 0}
+            />
           }
         />
       ) : mode === 'tutorial' ? (
@@ -1248,7 +1260,7 @@ export default function Scuttlebug() {
         hubDicePerfects={perfects}
         hubDiceMoveCounts={moveCounts}
         practiceMode={viewingYesterday}
-        onTodaysPuzzle={exitYesterdayToToday}
+        onTodaysPuzzle={exitToToday}
       />
     </div>
   )

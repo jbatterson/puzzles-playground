@@ -26,6 +26,8 @@ const SHORT_MONTHS = Object.freeze([
   'DEC',
 ])
 
+const PRACTICE_YMD = /^practice:(\d{4}-\d{2}-\d{2})$/
+
 /**
  * Storage dateKey segment for practice progress for a calendar day.
  * @param {string} calendarDateKey YYYY-MM-DD
@@ -33,6 +35,18 @@ const SHORT_MONTHS = Object.freeze([
  */
 export function toPracticeStorageDateKey(calendarDateKey) {
   return `practice:${calendarDateKey}`
+}
+
+/**
+ * Strip a `practice:` storage prefix so Sunday/weekday checks use the Pacific calendar day.
+ * Official `YYYY-MM-DD` keys pass through unchanged.
+ * @param {string} dateKey
+ * @returns {string}
+ */
+export function toCalendarDateKey(dateKey) {
+  const s = String(dateKey || '')
+  const m = s.match(PRACTICE_YMD)
+  return m ? m[1] : s
 }
 
 /** Pacific calendar key for yesterday's daily puzzles. */
@@ -60,4 +74,62 @@ export function getShortMonthDayLabel(dateKey) {
 export function getYesterdayNavDateLabel(calendarDateKey = getYesterdayCalendarKey()) {
   const short = getShortMonthDayLabel(calendarDateKey)
   return short ? `${short} (YESTERDAY)` : 'YESTERDAY'
+}
+
+/** True when the path is the game’s `/yesterday` practice URL (not autoplay). */
+export function isYesterdayPracticePath(pathname = typeof window !== 'undefined' ? window.location.pathname : '') {
+  return /\/yesterday\/?$/.test(String(pathname || ''))
+}
+
+/**
+ * Today’s puzzle URL for this game entry (strips a trailing `/yesterday`).
+ * Preserves `search` (e.g. `?p=2`).
+ * @param {string} [pathname]
+ * @param {string} [search] including leading `?` when non-empty
+ */
+export function buildTodayPuzzleUrl(
+  pathname = typeof window !== 'undefined' ? window.location.pathname : '/',
+  search = typeof window !== 'undefined' ? window.location.search : ''
+) {
+  const stripped = String(pathname || '/').replace(/\/yesterday\/?$/, '')
+  const withSlash = stripped.endsWith('/') ? stripped : `${stripped}/`
+  return `${withSlash}${search || ''}`
+}
+
+/**
+ * Yesterday-practice URL for this game entry (`…/yesterday`).
+ * Preserves `search`.
+ * @param {string} [pathname]
+ * @param {string} [search]
+ */
+export function buildYesterdayPracticeUrl(
+  pathname = typeof window !== 'undefined' ? window.location.pathname : '/',
+  search = typeof window !== 'undefined' ? window.location.search : ''
+) {
+  if (isYesterdayPracticePath(pathname)) {
+    const normalized = String(pathname || '').replace(/\/+$/, '') || '/yesterday'
+    return `${normalized}${search || ''}`
+  }
+  const base = String(pathname || '/').replace(/\/+$/, '')
+  return `${base}/yesterday${search || ''}`
+}
+
+/**
+ * pushState (or no-op if already there) to yesterday practice; returns whether path changed.
+ */
+export function pushYesterdayPracticeUrl() {
+  if (typeof window === 'undefined') return false
+  if (isYesterdayPracticePath()) return false
+  window.history.pushState({ puzzleYesterday: 1 }, '', buildYesterdayPracticeUrl())
+  return true
+}
+
+/**
+ * pushState (or no-op if already there) to today’s puzzle URL; returns whether path changed.
+ */
+export function pushTodayPuzzleUrl() {
+  if (typeof window === 'undefined') return false
+  if (!isYesterdayPracticePath()) return false
+  window.history.pushState({ puzzleYesterday: 0 }, '', buildTodayPuzzleUrl())
+  return true
 }

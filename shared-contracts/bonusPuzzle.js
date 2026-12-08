@@ -9,6 +9,7 @@
 import { GAME_KEYS } from './gameChrome.js'
 import { lsGet } from './hubProgress.js'
 import { weekdayIndexSun0 } from './suiteCompletionHeadlines.js'
+import { toCalendarDateKey } from './yesterdayPractice.js'
 
 /** Daily puzzle index for the bonus slot (Easy=0 … Hard=2, Bonus=3). */
 export const BONUS_SLOT = 3
@@ -30,12 +31,17 @@ export function hasBonusPuzzleSupport(gameKey) {
 
 /** Bonus is only available on Sundays (Pacific calendar date of `dateKey`). */
 export function isBonusDay(dateKey) {
-  return weekdayIndexSun0(dateKey) === 0
+  return weekdayIndexSun0(toCalendarDateKey(dateKey)) === 0
 }
 
 /**
  * True on Sundays when Easy, Med, and Hard meet this game's unlock bar
  * (indices 0–2). Does not consult suite dashboard tier preferences.
+ *
+ * `dateKey` may be an official `YYYY-MM-DD` or a practice storage key
+ * (`practice:YYYY-MM-DD`). Sunday is judged from the calendar day; completions
+ * are read from the storage key as given (so yesterday practice unlocks from
+ * practice progress, not the official day).
  */
 export function isBonusUnlocked(gameKey, dateKey) {
   if (!hasBonusPuzzleSupport(gameKey) || !dateKey) return false

@@ -27,6 +27,21 @@ describe('bonusPuzzle', () => {
   it('isBonusDay is true only for Sundays', () => {
     expect(isBonusDay(SUNDAY)).toBe(true)
     expect(isBonusDay(MONDAY)).toBe(false)
+    expect(isBonusDay(`practice:${SUNDAY}`)).toBe(true)
+    expect(isBonusDay(`practice:${MONDAY}`)).toBe(false)
+  })
+
+  it('unlocks from practice storage on a practiced Sunday without reading official keys', () => {
+    const practice = `practice:${SUNDAY}`
+    expect(isBonusUnlocked('honeycombs', practice)).toBe(false)
+    localStorage.setItem(`honeycombs:${SUNDAY}:0`, '1')
+    localStorage.setItem(`honeycombs:${SUNDAY}:1`, '1')
+    localStorage.setItem(`honeycombs:${SUNDAY}:2`, '1')
+    expect(isBonusUnlocked('honeycombs', practice)).toBe(false)
+    localStorage.setItem(`honeycombs:${practice}:0`, '1')
+    localStorage.setItem(`honeycombs:${practice}:1`, '1')
+    localStorage.setItem(`honeycombs:${practice}:2`, '1')
+    expect(isBonusUnlocked('honeycombs', practice)).toBe(true)
   })
 
   it('unlocks Roly Poly on Sundays only when Easy, Med, and Hard are all starred', () => {

@@ -28,12 +28,13 @@ import useSuiteCompletionTimer from '@shared/useSuiteCompletionTimer'
 import useBonusCompletionTimer from '@shared/useBonusCompletionTimer'
 import useInstructionsGate from '@shared/useInstructionsGate'
 import { finalizeBonusGameTimer } from '@shared-contracts/bonusCompletionTimer'
-import { BONUS_SLOT, isBonusUnlocked } from '@shared-contracts/bonusPuzzle'
+import { BONUS_SLOT, isBonusComplete, isBonusUnlocked } from '@shared-contracts/bonusPuzzle'
 import { MODAL_INTENTS } from '@shared-contracts/modalIntents'
 import { GAME_KEYS, getGameChrome } from '@shared-contracts/gameChrome'
 import {
   PUZZLE_SUITE_CORRECT_GREEN,
   PUZZLE_SUITE_INK,
+  PUZZLE_SUITE_PRACTICE_BLUE,
   PUZZLE_SUITE_SURFACE_INCOMPLETE,
 } from '@shared-contracts/chromeUi'
 import { CTA_LABELS } from '@shared-contracts/ctaLabels'
@@ -56,13 +57,18 @@ import DismissibleHintToast from '@shared/DismissibleHintToast'
 import { buildTierRoster, formatCurateClipboard } from '@shared/curateRoster'
 import { useCurateModeFromRoster } from '@shared/useCurateMode'
 import { CurateCopyToast, CurateLevelNav } from '@shared/CurateModeChrome'
+import YesterdaySolutionNavButton from '@shared/YesterdaySolutionNavButton'
 import SmartRightButton from '@shared/SmartRightButton'
+import { parseScurrySolutionSquares } from './scurrySolutionParse'
+import { useScurrySolutionPlayback } from './useScurrySolutionPlayback'
+import { getDailyKey, getDateLabel, getDayIndex } from '@shared-contracts/dailyPuzzleDate'
 import {
-  getDailyKey,
-  getDateKey,
-  getDateLabel,
-  getDayIndex,
-} from '@shared-contracts/dailyPuzzleDate'
+  getYesterdayCalendarKey,
+  getYesterdayNavDateLabel,
+  isYesterdayPracticePath,
+  toPracticeStorageDateKey,
+} from '@shared-contracts/yesterdayPractice'
+import { useYesterdayPracticePath } from '@shared/useYesterdayPracticePath'
 import { consumePerfectSolveIntro } from '@shared-contracts/perfectSolveIntro'
 import { safeSetItem } from '@shared-contracts/safeStorage.js'
 import {
@@ -184,29 +190,6 @@ function getDailyPuzzles(forcedDateKey: string | null = null): {
   }
 }
 
-// ── Yesterday's solution replay ──────────────────────────────────────────────
-
-function isYesterdayRoute() {
-  return /\/yesterday\/?$/.test(window.location.pathname)
-}
-
-function buildYesterdayReplay(): ReplayParams {
-  const dateKey = getDateKey(1)
-  const { puzzles } = getDailyPuzzles(dateKey)
-  const movesBySlot: Record<number, number[]> = {}
-
-  for (let i = 0; i < puzzles.length; i++) {
-    const presented = applyScurryDailyPresentation(puzzles[i], dateKey, i)
-    if (!presented) continue
-    const solution = solvePuzzle(presented)
-    if (solution && solution.length > 0) {
-      movesBySlot[i] = solution
-    }
-  }
-
-  return { movesBySlot, delayMs: 850, dateKey }
-}
-
 // ── Completion tracking ──────────────────────────────────────────────────────
 function loadCompletions(dateKey: string): boolean[] {
   return [0, 1, 2, BONUS_SLOT].map((i) => {
@@ -314,6 +297,7 @@ interface PuzzleBoxesProps {
   perfects: boolean[]
   onChange: (idx: number) => void
   tierSlots?: number[]
+  doneColor?: string
 }
 function PuzzleBoxes({
   current,
@@ -321,6 +305,7 @@ function PuzzleBoxes({
   perfects,
   onChange,
   tierSlots = [0, 1, 2],
+  doneColor = PUZZLE_SUITE_CORRECT_GREEN,
 }: PuzzleBoxesProps) {
   return (
     <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
@@ -338,7 +323,7 @@ function PuzzleBoxes({
             alignItems: 'center',
             justifyContent: 'center',
             background: completions[i]
-              ? PUZZLE_SUITE_CORRECT_GREEN
+              ? doneColor
               : current === i
                 ? PUZZLE_SUITE_INK
                 : PUZZLE_SUITE_SURFACE_INCOMPLETE,
@@ -371,36 +356,32 @@ function PuzzleBoxes({
 // ── Main component ───────────────────────────────────────────────────────────
 const Scurry = () => {
   const chrome = getGameChrome(GAME_KEYS.SCURRY)
+  const todayKey = useMemo(() => getDailyKey(), [])
+  // Query-param solution autoplay only (`?moves=` / `?m1=`); `/yesterday` is interactive practice.
   const replay = useMemo(() => {
     if (typeof window === 'undefined') return null
-    if (isYesterdayRoute()) return buildYesterdayReplay()
     return parseReplayParams(window.location.search)
   }, [])
-  const daily = useMemo(() => getDailyPuzzles(replay?.dateKey ?? null), [replay])
-  const dateLabel = useMemo(
-    () => (daily.key === 'curate' ? '' : getDateLabel(daily.key)),
-    [daily.key]
-  )
   const roster = useMemo(() => buildTierRoster(puzzleData), [])
   const { curateMode, curateIdx, setCurateIdx, exitCurateHref } = useCurateModeFromRoster(roster)
 
   const usedUndoOrResetRef = useRef<boolean>(false)
   const boardVersionRef = useRef<number>(0)
   const settleTimeoutRef = useRef<number | null>(null)
+  const ringFadeTimeoutRef = useRef<number | null>(null)
   const celebrateStartTimeoutRef = useRef<number | null>(null)
   const celebrateEndTimeoutRef = useRef<number | null>(null)
-  const [mode, setMode] = useState<ScurryMode>(
-    (): ScurryMode =>
-      replay
-        ? 'daily'
-        : (getInitialTutorialNav(GAME_KEYS.SCURRY, puzzleData.tutorial ?? []).mode as ScurryMode)
-  )
+  const [mode, setMode] = useState<ScurryMode>((): ScurryMode => {
+    if (replay || (typeof window !== 'undefined' && isYesterdayPracticePath())) return 'daily'
+    return getInitialTutorialNav(GAME_KEYS.SCURRY, puzzleData.tutorial ?? []).mode as ScurryMode
+  })
   const [tutorialIdx, setTutorialIdx] = useState<number>(
     () => getInitialTutorialNav(GAME_KEYS.SCURRY, puzzleData.tutorial ?? []).tutorialIdx
   )
+  const [showCompletionModal, setShowCompletionModal] = useState(false)
   const [dailyIdx, setDailyIdx] = useState<number>(() => {
+    const search = typeof window !== 'undefined' ? window.location.search : ''
     if (replay) {
-      const search = typeof window !== 'undefined' ? window.location.search : ''
       const fromUrl = parseHubDailyPuzzleIndexFromUrl(search)
       if (fromUrl != null) return fromUrl
       const slots = Object.keys(replay.movesBySlot)
@@ -408,22 +389,57 @@ const Scurry = () => {
         .sort((a, b) => a - b)
       return slots[0] ?? 0
     }
-    return (
-      resolveHubDailySlotWithPrefs(
-        GAME_KEYS.SCURRY,
-        getDailyKey(),
-        typeof window !== 'undefined' ? window.location.search : ''
-      ) ?? 0
-    )
+    if (typeof window !== 'undefined' && isYesterdayPracticePath()) {
+      const pk = toPracticeStorageDateKey(getYesterdayCalendarKey())
+      const first = nextIncompleteEnabledTierExcluding(GAME_KEYS.SCURRY, pk, -1)
+      return first ?? clampDailyIndexToTierPrefs(GAME_KEYS.SCURRY, 0, undefined, pk) ?? 0
+    }
+    return resolveHubDailySlotWithPrefs(GAME_KEYS.SCURRY, getDailyKey(), search) ?? 0
   })
+
+  const applyEnterYesterday = useCallback(() => {
+    setShowCompletionModal(false)
+    setMode('daily')
+    const pk = toPracticeStorageDateKey(getYesterdayCalendarKey())
+    const first = nextIncompleteEnabledTierExcluding(GAME_KEYS.SCURRY, pk, -1)
+    setDailyIdx(first ?? clampDailyIndexToTierPrefs(GAME_KEYS.SCURRY, 0, undefined, pk) ?? 0)
+  }, [])
+  const applyExitYesterday = useCallback(() => {
+    setShowCompletionModal(false)
+    setMode('daily')
+    setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.SCURRY, 0, undefined, todayKey) ?? 0)
+  }, [todayKey])
+  const { viewingYesterday, exitToToday, toggleYesterday } = useYesterdayPracticePath({
+    onEnter: applyEnterYesterday,
+    onExit: applyExitYesterday,
+  })
+
+  const daily = useMemo(() => {
+    if (replay?.dateKey) return getDailyPuzzles(replay.dateKey)
+    if (replay) return getDailyPuzzles(null)
+    return getDailyPuzzles(viewingYesterday ? getYesterdayCalendarKey() : todayKey)
+  }, [replay, viewingYesterday, todayKey])
+  const progressKey = viewingYesterday ? toPracticeStorageDateKey(daily.key) : daily.key
+  const dateLabel = useMemo(
+    () =>
+      daily.key === 'curate'
+        ? ''
+        : viewingYesterday
+          ? getYesterdayNavDateLabel(daily.key)
+          : getDateLabel(daily.key),
+    [viewingYesterday, daily.key]
+  )
+
   const suitePrefsEpoch = useSuitePrefsEpoch()
-  const [completions, setCompletions] = useState(() => loadCompletions(daily.key))
-  const [perfects, setPerfects] = useState(() => loadPerfects(daily.key))
+  const [completions, setCompletions] = useState(() => loadCompletions(todayKey))
+  const [perfects, setPerfects] = useState(() => loadPerfects(todayKey))
+  // Practice (and live) unlock from the same progress key so Yesterday never
+  // shows the bonus die from official Sunday completions.
   const bonusUnlocked = useMemo(() => {
     void completions
     void perfects
-    return isBonusUnlocked(GAME_KEYS.SCURRY, daily.key)
-  }, [daily.key, completions, perfects])
+    return isBonusUnlocked(GAME_KEYS.SCURRY, progressKey)
+  }, [progressKey, completions, perfects])
   const tierSlots = useMemo(() => {
     void suitePrefsEpoch
     const base = getEnabledTierIndices(GAME_KEYS.SCURRY)
@@ -431,8 +447,9 @@ const Scurry = () => {
   }, [suitePrefsEpoch, bonusUnlocked])
   const canShareHub = useMemo(() => {
     void completions
-    return hasShareableHubProgress(GAME_KEYS.SCURRY, daily.key)
-  }, [daily.key, completions])
+    if (viewingYesterday) return false
+    return hasShareableHubProgress(GAME_KEYS.SCURRY, todayKey)
+  }, [todayKey, completions, viewingYesterday])
   const { hasSeenInstructions, showInstructions, setShowInstructions, closeInstructions } =
     useInstructionsGate('scurry:hasSeenInstructions', {
       openOnMount: !curateMode && !replay,
@@ -441,11 +458,11 @@ const Scurry = () => {
     })
   const [showStats, setShowStats] = useState(false)
   const [curateCopyHint, setCurateCopyHint] = useState<string | null>(null)
-  const [showCompletionModal, setShowCompletionModal] = useState(false)
   const [showPerfectSolveIntro, setShowPerfectSolveIntro] = useState(false)
   const allDailyDoneCompletionRef = useRef<boolean | null>(null)
   const bonusUnlockedModalRef = useRef<boolean | null>(null)
   const bonusCompleteModalRef = useRef<boolean | null>(null)
+  const pendingCompletionModalRef = useRef<number | null>(null)
   useE2EStateOverride({ onCompleted: () => setShowCompletionModal(true) })
 
   const [tutorialHintsDismissed, setTutorialHintsDismissed] = useState<Record<number, boolean>>(
@@ -457,22 +474,34 @@ const Scurry = () => {
   }, [curateMode, mode, tutorialIdx])
 
   useEffect(() => {
-    if (curateMode || mode !== 'daily') return
+    if (pendingCompletionModalRef.current != null) {
+      window.clearTimeout(pendingCompletionModalRef.current)
+      pendingCompletionModalRef.current = null
+    }
+    setCompletions(loadCompletions(progressKey))
+    setPerfects(loadPerfects(progressKey))
+    allDailyDoneCompletionRef.current = isSuiteCompleteForPrefs(GAME_KEYS.SCURRY, progressKey)
+    bonusUnlockedModalRef.current = isBonusUnlocked(GAME_KEYS.SCURRY, progressKey)
+    bonusCompleteModalRef.current = isBonusComplete(GAME_KEYS.SCURRY, progressKey)
+  }, [progressKey])
+
+  useEffect(() => {
+    if (curateMode || mode !== 'daily' || viewingYesterday) return
     persistHubDailySlot(GAME_KEYS.SCURRY, daily.key, dailyIdx)
-  }, [curateMode, mode, daily.key, dailyIdx])
+  }, [curateMode, mode, daily.key, dailyIdx, viewingYesterday])
 
   useEffect(() => {
     if (replay) return
     if (curateMode || mode !== 'daily') return
     const c: number =
-      clampDailyIndexToTierPrefs(GAME_KEYS.SCURRY, dailyIdx, undefined, daily.key) ?? 0
+      clampDailyIndexToTierPrefs(GAME_KEYS.SCURRY, dailyIdx, undefined, progressKey) ?? 0
     if (c !== dailyIdx) queueMicrotask(() => setDailyIdx(c))
-  }, [replay, curateMode, mode, suitePrefsEpoch, dailyIdx, daily.key, bonusUnlocked])
+  }, [replay, curateMode, mode, suitePrefsEpoch, dailyIdx, progressKey, bonusUnlocked])
 
   useEffect(() => {
-    if (curateMode || mode !== 'daily') return
+    if (curateMode || mode !== 'daily' || viewingYesterday) return
     trackAnalyticsEvent(START_PUZZLE, 'scurry', getScurryDifficulty(dailyIdx))
-  }, [dailyIdx, mode, curateMode])
+  }, [dailyIdx, mode, curateMode, viewingYesterday])
 
   const [bugs, setBugs] = useState<ScurryBug[]>([])
   const [bugsPlacedCount, setBugsPlacedCount] = useState(0)
@@ -487,6 +516,10 @@ const Scurry = () => {
     if (settleTimeoutRef.current != null) {
       window.clearTimeout(settleTimeoutRef.current)
       settleTimeoutRef.current = null
+    }
+    if (ringFadeTimeoutRef.current != null) {
+      window.clearTimeout(ringFadeTimeoutRef.current)
+      ringFadeTimeoutRef.current = null
     }
     if (celebrateStartTimeoutRef.current != null) {
       window.clearTimeout(celebrateStartTimeoutRef.current)
@@ -526,7 +559,7 @@ const Scurry = () => {
 
   const resetLevel = useCallback(() => {
     if (curateMode) clearScurryWip('curate', curateIdx)
-    else if (mode === 'daily') clearScurryWip(daily.key, dailyIdx)
+    else if (mode === 'daily') clearScurryWip(progressKey, dailyIdx)
     applyFreshBoard()
     // Need to resave after applying fresh board to persist `usedUndoOrReset`.
     if (curateMode) {
@@ -541,7 +574,7 @@ const Scurry = () => {
       )
     } else if (mode === 'daily') {
       saveScurryWip(
-        daily.key,
+        progressKey,
         dailyIdx,
         level,
         bugs,
@@ -554,7 +587,7 @@ const Scurry = () => {
     curateMode,
     curateIdx,
     mode,
-    daily.key,
+    progressKey,
     dailyIdx,
     applyFreshBoard,
     level,
@@ -568,7 +601,7 @@ const Scurry = () => {
     clearPendingAnimationTimeouts()
 
     if (replay) {
-      clearScurryWip(daily.key, dailyIdx)
+      clearScurryWip(progressKey, dailyIdx)
       queueMicrotask(() => {
         applyFreshBoard()
         usedUndoOrResetRef.current = false
@@ -601,7 +634,7 @@ const Scurry = () => {
       })
       return
     }
-    const loaded = loadScurryWip(daily.key, dailyIdx, level)
+    const loaded = loadScurryWip(progressKey, dailyIdx, level)
     if (loaded) {
       queueMicrotask(() => {
         setBugs(loaded.bugs)
@@ -622,7 +655,7 @@ const Scurry = () => {
     curateIdx,
     mode,
     tutorialIdx,
-    daily.key,
+    progressKey,
     dailyIdx,
     level,
     applyFreshBoard,
@@ -653,7 +686,7 @@ const Scurry = () => {
     }
     if (mode !== 'daily') return
     saveScurryWip(
-      daily.key,
+      progressKey,
       dailyIdx,
       level,
       bugs,
@@ -666,7 +699,7 @@ const Scurry = () => {
     curateMode,
     curateIdx,
     mode,
-    daily.key,
+    progressKey,
     dailyIdx,
     level,
     bugs,
@@ -745,6 +778,15 @@ const Scurry = () => {
     const placementBoardVersion = boardVersionRef.current
     setHistory((prev) => [...prev, bugs.map((b) => ({ ...b }))])
     setLastPlacedSquare(square)
+    if (ringFadeTimeoutRef.current != null) {
+      window.clearTimeout(ringFadeTimeoutRef.current)
+      ringFadeTimeoutRef.current = null
+    }
+    ringFadeTimeoutRef.current = window.setTimeout(() => {
+      if (placementBoardVersion !== boardVersionRef.current) return
+      setLastPlacedSquare(null)
+      ringFadeTimeoutRef.current = null
+    }, 1000)
     setIsAnimating(true)
 
     const scurriedBugs = resolveScurry(square, bugs)
@@ -773,32 +815,34 @@ const Scurry = () => {
         level.targets.every((t) => finalBugs.some((b) => b.square === t))
       if (won) {
         if (mode === 'daily') {
-          const completionKey = `scurry:${daily.key}:${dailyIdx}`
+          const completionKey = `scurry:${progressKey}:${dailyIdx}`
           const prevCompletion = localStorage.getItem(completionKey)
           const isPerfect = !usedUndoOrResetRef.current
-          markComplete(daily.key, dailyIdx, isPerfect)
+          markComplete(progressKey, dailyIdx, isPerfect)
           if (
             !curateMode &&
+            !viewingYesterday &&
             dailyIdx === BONUS_SLOT &&
             prevCompletion !== '1' &&
             prevCompletion !== '2'
           ) {
-            finalizeBonusGameTimer(GAME_KEYS.SCURRY, daily.key)
+            finalizeBonusGameTimer(GAME_KEYS.SCURRY, todayKey)
           }
           if (
             !curateMode &&
+            !viewingYesterday &&
             isPerfect &&
             prevCompletion !== '1' &&
             prevCompletion !== '2' &&
-            !isSuiteCompleteForPrefs(GAME_KEYS.SCURRY, daily.key) &&
+            !isSuiteCompleteForPrefs(GAME_KEYS.SCURRY, progressKey) &&
             consumePerfectSolveIntro(GAME_KEYS.SCURRY)
           ) {
             setShowPerfectSolveIntro(true)
           }
-          if (!curateMode)
+          if (!curateMode && !viewingYesterday)
             trackAnalyticsEvent(COMPLETE_PUZZLE, 'scurry', getScurryDifficulty(dailyIdx))
-          setCompletions(loadCompletions(daily.key))
-          setPerfects(loadPerfects(daily.key))
+          setCompletions(loadCompletions(progressKey))
+          setPerfects(loadPerfects(progressKey))
         }
         celebrateStartTimeoutRef.current = window.setTimeout(() => {
           if (placementBoardVersion !== boardVersionRef.current) return
@@ -818,6 +862,40 @@ const Scurry = () => {
   useEffect(() => {
     placeBugRef.current = placeBug
   })
+
+  const solutionPlaybackActive = (curateMode || viewingYesterday) && !replay
+  const solutionSteps = useMemo(() => {
+    if (!solutionPlaybackActive || !level) return []
+    if (curateMode) return parseScurrySolutionSquares(level.solution)
+    // Daily presentation remaps cells but not the ledger solution string — solve the board.
+    return solvePuzzle(level) ?? []
+  }, [solutionPlaybackActive, curateMode, level])
+
+  const {
+    playbackStatus,
+    playbackEnabled,
+    togglePlayback,
+    noteManualInteraction,
+    stopPlayback,
+  } = useScurrySolutionPlayback({
+    active: solutionPlaybackActive,
+    stepCount: solutionSteps.length,
+    resetKey: curateMode ? curateIdx : `${progressKey}:${dailyIdx}`,
+    isInitial: history.length === 0 && !allTargetsFilled,
+    bugsPlacedCount,
+    isAnimating,
+    isCelebrating,
+    onPlaceNext: (stepIndex) => {
+      const sq = solutionSteps[stepIndex]
+      if (sq === undefined) return
+      placeBugRef.current?.(sq)
+    },
+  })
+
+  // Ring during query-param replay, curate, and Yesterday practice.
+  const showLastPlacedRing =
+    lastPlacedSquare != null &&
+    (Boolean(replay) || curateMode || viewingYesterday || playbackStatus !== 'off')
 
   const replayMoves = useMemo(() => replay?.movesBySlot[dailyIdx] ?? [], [replay, dailyIdx])
 
@@ -840,6 +918,7 @@ const Scurry = () => {
   )
 
   const undo = (): void => {
+    noteManualInteraction()
     usedUndoOrResetRef.current = true
     if (disableUndo) return
     const prev = history[history.length - 1]
@@ -849,15 +928,27 @@ const Scurry = () => {
     setHistory((h) => h.slice(0, -1))
     setBugsPlacedCount((c) => c - 1)
     setLastPlacedSquare(null)
-    saveScurryWip(
-      daily.key,
-      dailyIdx,
-      level,
-      bugs,
-      bugsPlacedCount,
-      history,
-      usedUndoOrResetRef.current
-    )
+    if (curateMode) {
+      saveScurryWip(
+        'curate',
+        curateIdx,
+        level,
+        bugs,
+        bugsPlacedCount,
+        history,
+        usedUndoOrResetRef.current
+      )
+    } else if (mode === 'daily') {
+      saveScurryWip(
+        progressKey,
+        dailyIdx,
+        level,
+        bugs,
+        bugsPlacedCount,
+        history,
+        usedUndoOrResetRef.current
+      )
+    }
   }
 
   const handlePrimaryClick = () => {
@@ -867,24 +958,23 @@ const Scurry = () => {
         if (curateIdx < roster.length - 1) setCurateIdx((j) => j + 1)
         return
       }
-      if (mode === 'daily') clearScurryWip(daily.key, dailyIdx)
+      if (mode === 'daily') clearScurryWip(progressKey, dailyIdx)
       if (mode === 'tutorial') {
         if (tutorialIdx < puzzleData.tutorial.length - 1) setTutorialIdx((i) => i + 1)
         else {
-          setMode('daily')
-          setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.SCURRY, 0) ?? 0)
+          exitToToday()
         }
       } else if (mode === 'daily') {
         if (
-          isSuiteCompleteForPrefs(GAME_KEYS.SCURRY, daily.key) &&
-          isBonusUnlocked(GAME_KEYS.SCURRY, daily.key) &&
+          isSuiteCompleteForPrefs(GAME_KEYS.SCURRY, progressKey) &&
+          isBonusUnlocked(GAME_KEYS.SCURRY, progressKey) &&
           !completions[BONUS_SLOT]
         ) {
           setDailyIdx(BONUS_SLOT)
         } else {
           const nextUnsolved = nextIncompleteEnabledTierExcluding(
             GAME_KEYS.SCURRY,
-            daily.key,
+            progressKey,
             dailyIdx
           )
           if (nextUnsolved !== null) setDailyIdx(nextUnsolved)
@@ -892,16 +982,18 @@ const Scurry = () => {
       }
     } else if (isOutOfBugs) {
       usedUndoOrResetRef.current = true
-      trackAnalyticsEvent(RETRY_PUZZLE, 'scurry', getScurryDifficulty(dailyIdx))
+      if (!viewingYesterday)
+        trackAnalyticsEvent(RETRY_PUZZLE, 'scurry', getScurryDifficulty(dailyIdx))
       resetLevel()
     }
   }
 
   useEffect(() => {
     if (curateMode || mode !== 'daily') return
-    const done = isSuiteCompleteForPrefs(GAME_KEYS.SCURRY, daily.key)
-    const unlocked = isBonusUnlocked(GAME_KEYS.SCURRY, daily.key)
-    const bonusDoneNow = !!completions[BONUS_SLOT]
+    const done = isSuiteCompleteForPrefs(GAME_KEYS.SCURRY, progressKey)
+    const unlocked = isBonusUnlocked(GAME_KEYS.SCURRY, progressKey)
+    // Storage, not `completions` state: state lags one render after switching days.
+    const bonusDoneNow = isBonusComplete(GAME_KEYS.SCURRY, progressKey)
     const primed =
       allDailyDoneCompletionRef.current !== null &&
       bonusUnlockedModalRef.current !== null &&
@@ -913,16 +1005,22 @@ const Scurry = () => {
       const suiteJustFinished = done && !allDailyDoneCompletionRef.current
       const bonusJustFinished = bonusDoneNow && !bonusCompleteModalRef.current
       if (lateBonusUnlock || suiteJustFinished || bonusJustFinished) {
-        window.setTimeout(() => setShowCompletionModal(true), SCURRY_SUITE_MODAL_AFTER_WIN_MS)
+        if (pendingCompletionModalRef.current != null) {
+          window.clearTimeout(pendingCompletionModalRef.current)
+        }
+        pendingCompletionModalRef.current = window.setTimeout(() => {
+          pendingCompletionModalRef.current = null
+          setShowCompletionModal(true)
+        }, SCURRY_SUITE_MODAL_AFTER_WIN_MS)
       }
     }
 
     allDailyDoneCompletionRef.current = done
     bonusUnlockedModalRef.current = unlocked
     bonusCompleteModalRef.current = bonusDoneNow
-  }, [curateMode, mode, completions, perfects, daily.key, suitePrefsEpoch])
+  }, [curateMode, mode, completions, perfects, progressKey, suitePrefsEpoch])
 
-  const suiteDone = isSuiteCompleteForPrefs(GAME_KEYS.SCURRY, daily.key)
+  const suiteDone = isSuiteCompleteForPrefs(GAME_KEYS.SCURRY, progressKey)
   const bonusDone = !!completions[BONUS_SLOT]
   const primaryLabel = allTargetsFilled
     ? curateMode
@@ -944,18 +1042,20 @@ const Scurry = () => {
       ? 'Retry Puzzle'
       : null
 
-  useSuiteCompletionTimer(GAME_KEYS.SCURRY, daily.key, {
+  useSuiteCompletionTimer(GAME_KEYS.SCURRY, todayKey, {
     countingUnsolvedPuzzle:
       !curateMode &&
+      !viewingYesterday &&
       mode === 'daily' &&
       dailyIdx !== BONUS_SLOT &&
       !completions[dailyIdx] &&
       !allTargetsFilled,
   })
 
-  useBonusCompletionTimer(GAME_KEYS.SCURRY, daily.key, {
+  useBonusCompletionTimer(GAME_KEYS.SCURRY, todayKey, {
     countingUnsolvedBonus:
       !curateMode &&
+      !viewingYesterday &&
       mode === 'daily' &&
       dailyIdx === BONUS_SLOT &&
       !completions[BONUS_SLOT] &&
@@ -1002,16 +1102,14 @@ const Scurry = () => {
           onStats: handleStatsClick,
           onHelp: () => setShowInstructions(true),
           onTutorial: () => {
+            exitToToday()
             setMode('tutorial')
             setTutorialIdx(0)
           },
           hasTutorial: (puzzleData.tutorial?.length ?? 0) > 0,
-          // Temporarily disabled for now
-          // onYesterdaySolution: !replay
-          //   ? () => {
-          //       window.location.href = window.location.pathname.replace(/\/$/, '') + '/yesterday'
-          //     }
-          //   : undefined,
+          showYesterdayToggle: !curateMode && mode === 'daily' && !replay,
+          viewingYesterday,
+          onToggleYesterday: toggleYesterday,
         }}
       />
       <CurateCopyToast message={curateCopyHint} />
@@ -1029,6 +1127,19 @@ const Scurry = () => {
               <span className="stats-label">Bugs</span>
               <span className="stats-num">{bugsLeft}</span>
             </>
+          }
+          rightSlot={
+            <YesterdaySolutionNavButton
+              playbackEnabled={playbackEnabled}
+              playbackStatus={playbackStatus}
+              onTogglePlayback={togglePlayback}
+              onReset={() => {
+                stopPlayback()
+                if (curateMode) clearScurryWip('curate', curateIdx)
+                applyFreshBoard()
+              }}
+              canReset={history.length > 0 || allTargetsFilled}
+            />
           }
         />
       ) : mode === 'tutorial' ? (
@@ -1084,10 +1195,7 @@ const Scurry = () => {
             <button
               type="button"
               className="skip-link"
-              onClick={() => {
-                setMode('daily')
-                setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.SCURRY, 0) ?? 0)
-              }}
+              onClick={() => exitToToday()}
             >
               {CTA_LABELS.SKIP_TUTORIAL}
             </button>
@@ -1116,15 +1224,32 @@ const Scurry = () => {
                 perfects={perfects}
                 onChange={setDailyIdx}
                 tierSlots={tierSlots}
+                doneColor={
+                  viewingYesterday ? PUZZLE_SUITE_PRACTICE_BLUE : PUZZLE_SUITE_CORRECT_GREEN
+                }
               />
             </div>
           </div>
           <div className="level-nav__right-slot">
-            <GameShareNavButton
-              gameKey={GAME_KEYS.SCURRY}
-              dateKey={daily.key}
-              canShare={canShareHub}
-            />
+            {viewingYesterday ? (
+              <YesterdaySolutionNavButton
+                playbackEnabled={playbackEnabled}
+                playbackStatus={playbackStatus}
+                onTogglePlayback={togglePlayback}
+                onReset={() => {
+                  stopPlayback()
+                  clearScurryWip(progressKey, dailyIdx)
+                  applyFreshBoard()
+                }}
+                canReset={history.length > 0 || allTargetsFilled}
+              />
+            ) : (
+              <GameShareNavButton
+                gameKey={GAME_KEYS.SCURRY}
+                dateKey={todayKey}
+                canShare={canShareHub}
+              />
+            )}
           </div>
         </div>
       )}
@@ -1147,16 +1272,19 @@ const Scurry = () => {
             {[...Array(25)].map((_, i) => {
               const sq = i + 1
               const isTarget = level?.targets.includes(sq)
-              const isLastPlaced = replay && sq === lastPlacedSquare
+              const isLastPlaced = showLastPlacedRing && sq === lastPlacedSquare
               return (
                 <div
                   key={sq}
                   onClick={() => {
-                    if (!replay) placeBug(sq)
+                    if (replay) return
+                    noteManualInteraction()
+                    placeBug(sq)
                   }}
                   onTouchStart={(e) => {
                     if (replay) return
                     if (e.cancelable) e.preventDefault()
+                    noteManualInteraction()
                     placeBug(sq)
                   }}
                   className={`grid-line ${isTarget ? 'target-square' : ''} ${isLastPlaced ? 'last-placed-square' : ''} ${i % 5 === 4 ? 'grid-line--edge-right' : ''} ${i >= 20 ? 'grid-line--edge-bottom' : ''}`}
@@ -1231,6 +1359,7 @@ const Scurry = () => {
               attention={scurryPostWinCtaAttention}
               resetDisabled={history.length === 0}
               onReset={() => {
+                noteManualInteraction()
                 usedUndoOrResetRef.current = true
                 resetLevel()
               }}
@@ -1274,8 +1403,7 @@ const Scurry = () => {
                 className="btn-primary"
                 onClick={() => {
                   closeInstructions()
-                  setMode('daily')
-                  setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.SCURRY, 0) ?? 0)
+                  exitToToday()
                 }}
               >
                 {CTA_LABELS.PLAY_TODAYS_PUZZLES_UPPER}
@@ -1285,6 +1413,7 @@ const Scurry = () => {
                 className="btn-secondary"
                 onClick={() => {
                   closeInstructions()
+                  exitToToday()
                   setMode('tutorial')
                   setTutorialIdx(0)
                 }}
@@ -1298,8 +1427,7 @@ const Scurry = () => {
               className="btn-primary"
               onClick={() => {
                 closeInstructions()
-                setMode('daily')
-                setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.SCURRY, 0) ?? 0)
+                exitToToday()
               }}
             >
               {CTA_LABELS.PLAY_TODAYS_PUZZLES_UPPER}
@@ -1313,18 +1441,20 @@ const Scurry = () => {
         onClose={() => setShowStats(false)}
         gameKey={GAME_KEYS.SCURRY}
         dailySuiteFooter={{
-          dateKey: daily.key,
-          completions,
-          perfects,
+          dateKey: todayKey,
+          completions: viewingYesterday ? loadCompletions(todayKey) : completions,
+          perfects: viewingYesterday ? loadPerfects(todayKey) : perfects,
         }}
       />
       <SuiteGameCompletionModal
-        show={showCompletionModal}
+        show={showCompletionModal && !curateMode}
         onClose={() => setShowCompletionModal(false)}
         gameKey={GAME_KEYS.SCURRY}
         dateKey={daily.key}
         hubDiceCompletions={completions}
         hubDicePerfects={perfects}
+        practiceMode={viewingYesterday}
+        onTodaysPuzzle={exitToToday}
         bonusUnlocked={bonusUnlocked}
         bonusComplete={bonusDone}
         onBonusPuzzle={goToBonusPuzzle}
@@ -1333,7 +1463,7 @@ const Scurry = () => {
         show={showPerfectSolveIntro}
         onClose={() => setShowPerfectSolveIntro(false)}
         onNextPuzzle={(() => {
-          const n = nextIncompleteEnabledTierExcluding(GAME_KEYS.SCURRY, daily.key, dailyIdx)
+          const n = nextIncompleteEnabledTierExcluding(GAME_KEYS.SCURRY, progressKey, dailyIdx)
           return n == null
             ? undefined
             : () => {

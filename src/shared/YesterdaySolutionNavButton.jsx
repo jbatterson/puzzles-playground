@@ -1,8 +1,8 @@
 import React from 'react'
 
 /**
- * Yesterday-practice right-slot control: Show Solution / Pause, or Reset when
- * playback is unavailable (board not pristine).
+ * Curate / Yesterday-practice right-slot control: Show Solution / Pause / Resume,
+ * or Reset when playback is unavailable (board not pristine).
  */
 export default function YesterdaySolutionNavButton({
   playbackEnabled,

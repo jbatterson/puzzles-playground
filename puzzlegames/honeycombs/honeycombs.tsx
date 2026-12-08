@@ -22,7 +22,12 @@ import useSuiteCompletionTimer from '@shared/useSuiteCompletionTimer'
 import useInstructionsGate from '@shared/useInstructionsGate'
 import { MODAL_INTENTS } from '@shared-contracts/modalIntents'
 import { GAME_KEYS, getGameChrome } from '@shared-contracts/gameChrome'
-import { PUZZLE_SUITE_INK, PUZZLE_SUITE_SURFACE_INCOMPLETE } from '@shared-contracts/chromeUi'
+import {
+  PUZZLE_SUITE_CORRECT_GREEN,
+  PUZZLE_SUITE_INK,
+  PUZZLE_SUITE_PRACTICE_BLUE,
+  PUZZLE_SUITE_SURFACE_INCOMPLETE,
+} from '@shared-contracts/chromeUi'
 import { CTA_LABELS } from '@shared-contracts/ctaLabels'
 import { persistHubDailySlot } from '@shared-contracts/hubEntry'
 import {
@@ -45,8 +50,15 @@ import { useCurateModeFromRoster } from '@shared/useCurateMode'
 import { CurateCopyToast, CurateLevelNav } from '@shared/CurateModeChrome'
 import './honeycombs.css'
 import { getDailyKey, getDateLabel, getDayIndex } from '@shared-contracts/dailyPuzzleDate'
+import {
+  getYesterdayCalendarKey,
+  getYesterdayNavDateLabel,
+  isYesterdayPracticePath,
+  toPracticeStorageDateKey,
+} from '@shared-contracts/yesterdayPractice'
+import { useYesterdayPracticePath } from '@shared/useYesterdayPracticePath'
 import { puzzleFingerprint, slotDifficulty } from './honeycombsPersistence'
-import { BONUS_SLOT, isBonusUnlocked } from '@shared-contracts/bonusPuzzle'
+import { BONUS_SLOT, isBonusComplete, isBonusUnlocked } from '@shared-contracts/bonusPuzzle'
 import { finalizeBonusGameTimer } from '@shared-contracts/bonusCompletionTimer'
 import useBonusCompletionTimer from '@shared/useBonusCompletionTimer'
 
@@ -73,8 +85,8 @@ export const HARD_DAY_OFFSET = 162
 /** Rotation offset for the Sunday Bonus puzzle (the Bonus tier is only offered on Sundays). */
 export const BONUS_DAY_OFFSET = 0
 
-function getDailyHoneycombsPuzzles() {
-  const key = getDailyKey()
+function getDailyHoneycombsPuzzles(dateKey = getDailyKey()) {
+  const key = dateKey
   const dayIndex = getDayIndex(key)
   const easy = puzzleData.easy || []
   const medium = puzzleData.medium || []
@@ -117,6 +129,7 @@ interface PuzzleBoxesProps {
   perfects: boolean[]
   onChange: (idx: number) => void
   tierSlots?: number[]
+  doneColor?: string
 }
 
 function PuzzleBoxes({
@@ -125,6 +138,7 @@ function PuzzleBoxes({
   perfects,
   onChange,
   tierSlots = [0, 1, 2],
+  doneColor = PUZZLE_SUITE_CORRECT_GREEN,
 }: PuzzleBoxesProps) {
   return (
     <div id="puzzle-boxes" style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
@@ -142,7 +156,7 @@ function PuzzleBoxes({
             alignItems: 'center',
             justifyContent: 'center',
             background: completions[i]
-              ? '#6b9b3b'
+              ? doneColor
               : current === i
                 ? PUZZLE_SUITE_INK
                 : PUZZLE_SUITE_SURFACE_INCOMPLETE,
@@ -174,36 +188,70 @@ function PuzzleBoxes({
 
 export default function Honeycombs() {
   const chrome = getGameChrome(GAME_KEYS.HONEYCOMBS)
-  const daily = useMemo(() => getDailyHoneycombsPuzzles(), [])
-  const dateLabel = useMemo(
-    () => (daily.key === 'curate' ? '' : getDateLabel(daily.key)),
-    [daily.key]
-  )
+  const todayKey = useMemo(() => getDailyKey(), [])
   const goHome = useHubNavigate()
 
-  const [mode, setMode] = useState<HoneycombsMode>(
-    () =>
-      getInitialTutorialNav(GAME_KEYS.HONEYCOMBS, puzzleData.tutorial ?? []).mode as HoneycombsMode
-  )
+  const [mode, setMode] = useState<HoneycombsMode>(() => {
+    if (typeof window !== 'undefined' && isYesterdayPracticePath()) return 'daily'
+    return getInitialTutorialNav(GAME_KEYS.HONEYCOMBS, puzzleData.tutorial ?? [])
+      .mode as HoneycombsMode
+  })
   const [tutorialIdx, setTutorialIdx] = useState(
     () => getInitialTutorialNav(GAME_KEYS.HONEYCOMBS, puzzleData.tutorial ?? []).tutorialIdx
   )
-  const [dailyIdx, setDailyIdx] = useState(
-    () =>
-      resolveHubDailySlotWithPrefs(
-        GAME_KEYS.HONEYCOMBS,
-        getDailyKey(),
-        typeof window !== 'undefined' ? window.location.search : ''
-      ) ?? 0
+  const [dailyIdx, setDailyIdx] = useState(() => {
+    const search = typeof window !== 'undefined' ? window.location.search : ''
+    if (typeof window !== 'undefined' && isYesterdayPracticePath()) {
+      const pk = toPracticeStorageDateKey(getYesterdayCalendarKey())
+      const first = nextIncompleteEnabledTierExcluding(GAME_KEYS.HONEYCOMBS, pk, -1)
+      return first ?? clampDailyIndexToTierPrefs(GAME_KEYS.HONEYCOMBS, 0, undefined, pk) ?? 0
+    }
+    return resolveHubDailySlotWithPrefs(GAME_KEYS.HONEYCOMBS, getDailyKey(), search) ?? 0
+  })
+  const [showCompletionModal, setShowCompletionModal] = useState(false)
+
+  const applyEnterYesterday = useCallback(() => {
+    setShowCompletionModal(false)
+    setMode('daily')
+    const pk = toPracticeStorageDateKey(getYesterdayCalendarKey())
+    const first = nextIncompleteEnabledTierExcluding(GAME_KEYS.HONEYCOMBS, pk, -1)
+    setDailyIdx(first ?? clampDailyIndexToTierPrefs(GAME_KEYS.HONEYCOMBS, 0, undefined, pk) ?? 0)
+  }, [])
+  const applyExitYesterday = useCallback(() => {
+    setShowCompletionModal(false)
+    setMode('daily')
+    setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.HONEYCOMBS, 0, undefined, todayKey) ?? 0)
+  }, [todayKey])
+  const { viewingYesterday, exitToToday, toggleYesterday } = useYesterdayPracticePath({
+    onEnter: applyEnterYesterday,
+    onExit: applyExitYesterday,
+  })
+
+  const daily = useMemo(
+    () => getDailyHoneycombsPuzzles(viewingYesterday ? getYesterdayCalendarKey() : todayKey),
+    [viewingYesterday, todayKey]
   )
+  const progressKey = viewingYesterday ? toPracticeStorageDateKey(daily.key) : daily.key
+  const dateLabel = useMemo(
+    () =>
+      daily.key === 'curate'
+        ? ''
+        : viewingYesterday
+          ? getYesterdayNavDateLabel(daily.key)
+          : getDateLabel(daily.key),
+    [viewingYesterday, daily.key]
+  )
+
   const suitePrefsEpoch = useSuitePrefsEpoch()
-  const [completions, setCompletions] = useState(() => loadCompletions(daily.key))
-  const [perfects, setPerfects] = useState(() => loadPerfects(daily.key))
+  const [completions, setCompletions] = useState(() => loadCompletions(todayKey))
+  const [perfects, setPerfects] = useState(() => loadPerfects(todayKey))
+  // Practice (and live) unlock from the same progress key so Yesterday never
+  // shows the bonus die from official Sunday completions.
   const bonusUnlocked = useMemo(() => {
     void completions
     void perfects
-    return isBonusUnlocked(GAME_KEYS.HONEYCOMBS, daily.key)
-  }, [daily.key, completions, perfects])
+    return isBonusUnlocked(GAME_KEYS.HONEYCOMBS, progressKey)
+  }, [progressKey, completions, perfects])
   const tierSlots = useMemo(() => {
     void suitePrefsEpoch
     const base = getEnabledTierIndices(GAME_KEYS.HONEYCOMBS)
@@ -211,8 +259,9 @@ export default function Honeycombs() {
   }, [suitePrefsEpoch, bonusUnlocked])
   const canShareHub = useMemo(() => {
     void completions
-    return hasShareableHubProgress(GAME_KEYS.HONEYCOMBS, daily.key)
-  }, [daily.key, completions])
+    if (viewingYesterday) return false
+    return hasShareableHubProgress(GAME_KEYS.HONEYCOMBS, todayKey)
+  }, [todayKey, completions, viewingYesterday])
   const [showStats, setShowStats] = useState(false)
   const [curateCopyHint, setCurateCopyHint] = useState<string | null>(null)
   const [curateSolutionControls, setCurateSolutionControls] =
@@ -232,7 +281,6 @@ export default function Honeycombs() {
       return controls
     })
   }, [])
-  const [showCompletionModal, setShowCompletionModal] = useState(false)
   useE2EStateOverride({ onCompleted: () => setShowCompletionModal(true) })
   const [showPerfectSolveIntro, setShowPerfectSolveIntro] = useState(false)
   const [suitePauseAllPuzzlesCta, setSuitePauseAllPuzzlesCta] = useState(false)
@@ -250,18 +298,23 @@ export default function Honeycombs() {
       initiallyClosed: curateMode,
     })
 
-  useSuiteCompletionTimer(GAME_KEYS.HONEYCOMBS, daily.key, {
+  useSuiteCompletionTimer(GAME_KEYS.HONEYCOMBS, todayKey, {
     countingUnsolvedPuzzle:
       !curateMode &&
+      !viewingYesterday &&
       mode === 'daily' &&
       dailyIdx !== BONUS_SLOT &&
       !completions[dailyIdx] &&
       !suitePauseAllPuzzlesCta,
   })
 
-  useBonusCompletionTimer(GAME_KEYS.HONEYCOMBS, daily.key, {
+  useBonusCompletionTimer(GAME_KEYS.HONEYCOMBS, todayKey, {
     countingUnsolvedBonus:
-      !curateMode && mode === 'daily' && dailyIdx === BONUS_SLOT && !completions[BONUS_SLOT],
+      !curateMode &&
+      !viewingYesterday &&
+      mode === 'daily' &&
+      dailyIdx === BONUS_SLOT &&
+      !completions[BONUS_SLOT],
   })
 
   const modalsOpenRef = useRef<boolean>(false)
@@ -271,6 +324,20 @@ export default function Honeycombs() {
   const bonusUnlockedModalRef = useRef<boolean | null>(null)
   const bonusDoneRef = useRef<boolean | null>(null)
   const tutorialPuzzles = useMemo(() => puzzleData.tutorial || [], [])
+
+  useEffect(() => {
+    if (suiteModalFallbackTimeoutRef.current != null) {
+      window.clearTimeout(suiteModalFallbackTimeoutRef.current)
+      suiteModalFallbackTimeoutRef.current = null
+    }
+    pendingSuiteModalAfterTraceRef.current = false
+    setCompletions(loadCompletions(progressKey))
+    setPerfects(loadPerfects(progressKey))
+    // Prime from storage so revisiting a finished practice day does not re-open the modal.
+    allDailyDoneCompletionRef.current = isSuiteCompleteForPrefs(GAME_KEYS.HONEYCOMBS, progressKey)
+    bonusUnlockedModalRef.current = isBonusUnlocked(GAME_KEYS.HONEYCOMBS, progressKey)
+    bonusDoneRef.current = isBonusComplete(GAME_KEYS.HONEYCOMBS, progressKey)
+  }, [progressKey])
 
   const clearSuiteModalFallback = useCallback(() => {
     if (suiteModalFallbackTimeoutRef.current != null) {
@@ -298,20 +365,21 @@ export default function Honeycombs() {
   }, [curateMode, mode, tutorialIdx])
 
   useEffect(() => {
-    if (curateMode || mode !== 'daily') return
+    if (curateMode || mode !== 'daily' || viewingYesterday) return
     persistHubDailySlot(GAME_KEYS.HONEYCOMBS, daily.key, dailyIdx)
-  }, [curateMode, mode, daily.key, dailyIdx])
+  }, [curateMode, mode, daily.key, dailyIdx, viewingYesterday])
 
   useEffect(() => {
     if (curateMode || mode !== 'daily') return
-    const c = clampDailyIndexToTierPrefs(GAME_KEYS.HONEYCOMBS, dailyIdx, undefined, daily.key) ?? 0
+    const c =
+      clampDailyIndexToTierPrefs(GAME_KEYS.HONEYCOMBS, dailyIdx, undefined, progressKey) ?? 0
     if (c !== dailyIdx) queueMicrotask(() => setDailyIdx(c))
-  }, [curateMode, mode, suitePrefsEpoch, dailyIdx, daily.key])
+  }, [curateMode, mode, suitePrefsEpoch, dailyIdx, progressKey, bonusUnlocked])
 
   useEffect(() => {
-    if (curateMode || mode !== 'daily') return
+    if (curateMode || mode !== 'daily' || viewingYesterday) return
     trackAnalyticsEvent(START_PUZZLE, 'honeycombs', slotDifficulty(dailyIdx))
-  }, [dailyIdx, mode, curateMode])
+  }, [dailyIdx, mode, curateMode, viewingYesterday])
 
   const activePuzzles = useMemo(
     () =>
@@ -326,26 +394,27 @@ export default function Honeycombs() {
 
   const honeycombsBoardKey = useMemo(() => {
     const scope = curateMode ? 'curate' : mode
-    const dk = curateMode ? 'curate' : daily.key
+    const dk = curateMode ? 'curate' : progressKey
     const p = activePuzzles[activePuzzleIdx] as HoneycombsPuzzle | undefined
     const fp = puzzleFingerprint(p)
     return `${scope}:${dk}:${activePuzzleIdx}:${fp ?? 'none'}`
-  }, [curateMode, mode, daily.key, activePuzzles, activePuzzleIdx])
+  }, [curateMode, mode, progressKey, activePuzzles, activePuzzleIdx])
 
   const bumpCompletions = useCallback(() => {
-    setCompletions(loadCompletions(daily.key))
-    setPerfects(loadPerfects(daily.key))
-  }, [daily.key])
+    setCompletions(loadCompletions(progressKey))
+    setPerfects(loadPerfects(progressKey))
+  }, [progressKey])
 
   const onNewPerfectSolve = useCallback(() => {
     void suitePrefsEpoch
+    if (viewingYesterday) return
     if (
-      !isSuiteCompleteForPrefs(GAME_KEYS.HONEYCOMBS, daily.key) &&
+      !isSuiteCompleteForPrefs(GAME_KEYS.HONEYCOMBS, progressKey) &&
       consumePerfectSolveIntro(GAME_KEYS.HONEYCOMBS)
     ) {
       setShowPerfectSolveIntro(true)
     }
-  }, [daily.key, suitePrefsEpoch])
+  }, [progressKey, suitePrefsEpoch, viewingYesterday])
 
   const onRequestNext = useCallback(() => {
     if (curateMode) {
@@ -357,7 +426,7 @@ export default function Honeycombs() {
       return
     }
     setDailyIdx((i) => {
-      const next = nextIncompleteEnabledTierExcluding(GAME_KEYS.HONEYCOMBS, daily.key, i)
+      const next = nextIncompleteEnabledTierExcluding(GAME_KEYS.HONEYCOMBS, progressKey, i)
       return next !== null ? next : i
     })
   }, [
@@ -365,7 +434,7 @@ export default function Honeycombs() {
     roster.length,
     mode,
     tutorialPuzzles.length,
-    daily.key,
+    progressKey,
     setCurateIdx,
     setTutorialIdx,
     setDailyIdx,
@@ -385,21 +454,18 @@ export default function Honeycombs() {
     if (mode !== 'tutorial') return null
     return {
       label: CTA_LABELS.PLAY_TODAY,
-      onClick: () => {
-        setMode('daily')
-        setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.HONEYCOMBS, 0) ?? 0)
-      },
+      onClick: () => exitToToday(),
     }
-  }, [mode, curateMode])
+  }, [mode, curateMode, exitToToday])
 
   // After the three daily puzzles are done and the Bonus is unlocked, the win button offers the Bonus.
   const bonusFinalAction = useMemo(() => {
     if (curateMode || mode !== 'daily') return null
     void suitePrefsEpoch
-    if (!isSuiteCompleteForPrefs(GAME_KEYS.HONEYCOMBS, daily.key)) return null
+    if (!isSuiteCompleteForPrefs(GAME_KEYS.HONEYCOMBS, progressKey)) return null
     if (!bonusUnlocked || completions[BONUS_SLOT]) return null
     return { label: CTA_LABELS.BONUS_PUZZLE, onClick: () => setDailyIdx(BONUS_SLOT) }
-  }, [curateMode, mode, daily.key, suitePrefsEpoch, bonusUnlocked, completions])
+  }, [curateMode, mode, progressKey, suitePrefsEpoch, bonusUnlocked, completions])
 
   useLayoutEffect(() => {
     modalsOpenRef.current = showInstructions || showStats
@@ -409,9 +475,10 @@ export default function Honeycombs() {
   // `onWin` (bee + pulse), with a size-aware fallback so any tier still opens the modal.
   useEffect(() => {
     if (curateMode || mode !== 'daily') return
-    const done = isSuiteCompleteForPrefs(GAME_KEYS.HONEYCOMBS, daily.key)
-    const unlocked = isBonusUnlocked(GAME_KEYS.HONEYCOMBS, daily.key)
-    const bonusDone = !!completions[BONUS_SLOT]
+    const done = isSuiteCompleteForPrefs(GAME_KEYS.HONEYCOMBS, progressKey)
+    const unlocked = isBonusUnlocked(GAME_KEYS.HONEYCOMBS, progressKey)
+    // Storage, not `completions` state: state lags one render after switching days.
+    const bonusDoneLocal = isBonusComplete(GAME_KEYS.HONEYCOMBS, progressKey)
     const primed =
       allDailyDoneCompletionRef.current !== null &&
       bonusUnlockedModalRef.current !== null &&
@@ -419,10 +486,12 @@ export default function Honeycombs() {
     if (!primed) {
       allDailyDoneCompletionRef.current = done
       bonusUnlockedModalRef.current = unlocked
-      bonusDoneRef.current = bonusDone
+      bonusDoneRef.current = bonusDoneLocal
       return
     }
-    if (bonusDone && !bonusDoneRef.current) finalizeBonusGameTimer(GAME_KEYS.HONEYCOMBS, daily.key)
+    if (bonusDoneLocal && !bonusDoneRef.current && !viewingYesterday) {
+      finalizeBonusGameTimer(GAME_KEYS.HONEYCOMBS, todayKey)
+    }
     if (!done) {
       pendingSuiteModalAfterTraceRef.current = false
       clearSuiteModalFallback()
@@ -432,7 +501,7 @@ export default function Honeycombs() {
     const justFinished =
       lateBonusUnlock ||
       (done && !allDailyDoneCompletionRef.current) ||
-      (bonusDone && !bonusDoneRef.current)
+      (bonusDoneLocal && !bonusDoneRef.current)
     if (justFinished) {
       pendingSuiteModalAfterTraceRef.current = true
       const maxTraceMs = daily.puzzles.reduce(
@@ -449,13 +518,15 @@ export default function Honeycombs() {
     }
     allDailyDoneCompletionRef.current = done
     bonusUnlockedModalRef.current = unlocked
-    bonusDoneRef.current = bonusDone
+    bonusDoneRef.current = bonusDoneLocal
   }, [
     curateMode,
     mode,
     completions,
     perfects,
-    daily.key,
+    progressKey,
+    viewingYesterday,
+    todayKey,
     daily.puzzles,
     suitePrefsEpoch,
     clearSuiteModalFallback,
@@ -490,6 +561,8 @@ export default function Honeycombs() {
     setShowStats(true)
   }, [curateMode, roster, curateIdx])
 
+  const solutionPlaybackActive = curateMode || viewingYesterday
+
   return (
     <div className="game-container honeycombs">
       <TopBar
@@ -502,10 +575,14 @@ export default function Honeycombs() {
           onStats: handleStatsClick,
           onHelp: () => setShowInstructions(true),
           onTutorial: () => {
+            exitToToday()
             setMode('tutorial')
             setTutorialIdx(0)
           },
           hasTutorial: tutorialPuzzles.length > 0,
+          showYesterdayToggle: !curateMode && mode === 'daily',
+          viewingYesterday,
+          onToggleYesterday: toggleYesterday,
         }}
       />
 
@@ -594,10 +671,7 @@ export default function Honeycombs() {
             <button
               type="button"
               className="skip-link"
-              onClick={() => {
-                setMode('daily')
-                setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.HONEYCOMBS, 0) ?? 0)
-              }}
+              onClick={() => exitToToday()}
             >
               {CTA_LABELS.SKIP_TUTORIAL}
             </button>
@@ -623,15 +697,28 @@ export default function Honeycombs() {
                 perfects={perfects}
                 onChange={setDailyIdx}
                 tierSlots={tierSlots}
+                doneColor={
+                  viewingYesterday ? PUZZLE_SUITE_PRACTICE_BLUE : PUZZLE_SUITE_CORRECT_GREEN
+                }
               />
             </div>
           </div>
           <div className="level-nav__right-slot">
-            <GameShareNavButton
-              gameKey={GAME_KEYS.HONEYCOMBS}
-              dateKey={daily.key}
-              canShare={canShareHub}
-            />
+            {viewingYesterday ? (
+              <YesterdaySolutionNavButton
+                playbackEnabled={curateSolutionControls?.playbackEnabled ?? false}
+                playbackStatus={curateSolutionControls?.playbackStatus ?? 'off'}
+                onTogglePlayback={() => curateSolutionControls?.togglePlayback()}
+                onReset={() => curateSolutionControls?.onReset()}
+                canReset={curateSolutionControls?.canReset ?? false}
+              />
+            ) : (
+              <GameShareNavButton
+                gameKey={GAME_KEYS.HONEYCOMBS}
+                dateKey={todayKey}
+                canShare={canShareHub}
+              />
+            )}
           </div>
         </div>
       )}
@@ -641,7 +728,7 @@ export default function Honeycombs() {
         puzzle={activePuzzles[activePuzzleIdx] as HoneycombsPuzzle}
         puzzleIdx={activePuzzleIdx}
         totalPuzzles={activePuzzles.length}
-        dateKey={curateMode ? 'curate' : daily.key}
+        dateKey={curateMode ? 'curate' : progressKey}
         hubBaseHref={import.meta.env.BASE_URL}
         onRequestNextPuzzle={onRequestNext}
         onCompletionsUpdated={bumpCompletions}
@@ -651,8 +738,8 @@ export default function Honeycombs() {
         trackCompletion={!curateMode && mode === 'daily'}
         finalSolvedAction={mode === 'tutorial' ? tutorialFinalAction : bonusFinalAction}
         onHubCompleteCtaPauseChange={setSuitePauseAllPuzzlesCta}
-        curateSolutionPlayback={curateMode}
-        onCurateSolutionControls={curateMode ? onCurateSolutionControls : undefined}
+        curateSolutionPlayback={solutionPlaybackActive}
+        onCurateSolutionControls={solutionPlaybackActive ? onCurateSolutionControls : undefined}
       />
 
       <SharedModalShell
@@ -686,8 +773,7 @@ export default function Honeycombs() {
               className="btn-primary"
               onClick={() => {
                 closeInstructions()
-                setMode('daily')
-                setDailyIdx(clampDailyIndexToTierPrefs(GAME_KEYS.HONEYCOMBS, 0) ?? 0)
+                exitToToday()
               }}
             >
               {CTA_LABELS.PLAY_TODAY}
@@ -701,19 +787,21 @@ export default function Honeycombs() {
         onClose={() => setShowStats(false)}
         gameKey={GAME_KEYS.HONEYCOMBS}
         dailySuiteFooter={{
-          dateKey: daily.key,
-          completions,
-          perfects,
+          dateKey: todayKey,
+          completions: viewingYesterday ? loadCompletions(todayKey) : completions,
+          perfects: viewingYesterday ? loadPerfects(todayKey) : perfects,
         }}
       />
 
       <SuiteGameCompletionModal
-        show={showCompletionModal}
+        show={showCompletionModal && !curateMode}
         onClose={() => setShowCompletionModal(false)}
         gameKey={GAME_KEYS.HONEYCOMBS}
         dateKey={daily.key}
         hubDiceCompletions={completions}
         hubDicePerfects={perfects}
+        practiceMode={viewingYesterday}
+        onTodaysPuzzle={exitToToday}
         bonusUnlocked={bonusUnlocked}
         bonusComplete={bonusDone}
         onBonusPuzzle={goToBonusPuzzle}
@@ -722,7 +810,11 @@ export default function Honeycombs() {
         show={showPerfectSolveIntro}
         onClose={() => setShowPerfectSolveIntro(false)}
         onNextPuzzle={(() => {
-          const n = nextIncompleteEnabledTierExcluding(GAME_KEYS.HONEYCOMBS, daily.key, dailyIdx)
+          const n = nextIncompleteEnabledTierExcluding(
+            GAME_KEYS.HONEYCOMBS,
+            progressKey,
+            dailyIdx
+          )
           return n == null
             ? undefined
             : () => {

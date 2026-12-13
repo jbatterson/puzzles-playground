@@ -417,6 +417,7 @@ export default {
     { targets: [2,9,17,18,19,23,25], maxBugs: 4, prePlaced: [19,18,17], solns: 1, conn: 1, score: 5, solution: "25, 8, 2, 9" },
     { targets: [2,14,16,20,21,22,24], maxBugs: 5, prePlaced: [13,18], solns: 3, conn: 2, score: 7, solution: "14, 21, 24, 8, 2" },
     { targets: [1,8,11,15,16,18,19,24], maxBugs: 4, prePlaced: [18,12,14,7], solns: 2, conn: 2, score: 8, solution: "15, 24, 1, 8" },
+    { targets: [9,11,17,18,20,21], maxBugs: 4, prePlaced: [12,17], solns: 2, conn: 1, score: 6, solution: "21, 11, 9, 20" },
   ],
 
   bonus: [
@@ -461,7 +462,6 @@ export default {
     { targets: [1,3,4,10,13,20,23,25], maxBugs: 4, prePlaced: [8,14,18,19], solns: 1, conn: 1, score: 7, solution: "13, 10, 2, 1" },
     { targets: [4,5,7,9,14,15,16], maxBugs: 4, prePlaced: [8,9,14], solns: 1, conn: 1, score: 6, solution: "5, 12, 16, 7" },
     { targets: [2,4,12,13,14,15,21,23], maxBugs: 4, prePlaced: [8,13,17,18], solns: 2, conn: 1, score: 8, solution: "14, 15, 21, 4 | 15, 21, 23, 4" },
-    { targets: [9,11,17,18,20,21], maxBugs: 4, prePlaced: [12,17], solns: 2, conn: 1, score: 6, solution: "21, 11, 9, 20 | 13, 9, 19, 20" },
     { targets: [3,6,9,16,18,19,24], maxBugs: 4, prePlaced: [8,12,18], solns: 2, conn: 2, score: 6, solution: "3, 6, 17, 16 | 6, 3, 17, 16" },
     { targets: [1,5,6,13,20,21,23], maxBugs: 4, prePlaced: [8,12,18], solns: 2, conn: 2, score: 9, solution: "17, 9, 20, 13 | 17, 20, 9, 13" },
     { targets: [4,6,8,13,15,16,18,22], maxBugs: 5, prePlaced: [7,12,18], solns: 2, conn: 2, score: 6, solution: "16, 4, 14, 6, 15 | 16, 4, 14, 15, 6" },

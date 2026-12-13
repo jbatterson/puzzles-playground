@@ -508,6 +508,14 @@ export default function RolyPoly() {
     bonusCompleteModalRef.current = isBonusComplete(GAME_KEYS.ROLYPOLY, progressKey)
   }, [progressKey])
 
+  // Don't pop the previous puzzle's success modal over the one the player moved to (e.g. Bonus).
+  useEffect(() => {
+    if (pendingCompletionModalRef.current != null) {
+      window.clearTimeout(pendingCompletionModalRef.current)
+      pendingCompletionModalRef.current = null
+    }
+  }, [dailyIdx])
+
   useEffect(() => {
     if (!solved) completionMarkedRef.current = false
   }, [solved])

@@ -360,6 +360,13 @@ export default function Honeycombs() {
     }
   }, [curateMode, mode, clearSuiteModalFallback])
 
+  // Leaving the solved board unmounts its win trace, so only the fallback timer would fire —
+  // and it would open the modal over whatever puzzle the player moved to.
+  useEffect(() => {
+    pendingSuiteModalAfterTraceRef.current = false
+    clearSuiteModalFallback()
+  }, [dailyIdx, clearSuiteModalFallback])
+
   useEffect(() => {
     if (!curateMode) persistTutorialResumeState(GAME_KEYS.HONEYCOMBS, mode, tutorialIdx)
   }, [curateMode, mode, tutorialIdx])

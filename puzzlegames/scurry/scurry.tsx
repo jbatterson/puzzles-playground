@@ -88,12 +88,13 @@ const SCURRY_POST_WIN_CTA_PULSE_MS = 500 + 300 + 800 + 50
 const SCURRY_BONUS_DAY_OFFSET = 11
 /**
  * Rotation offsets for Medium and Hard. Puzzles were appended to the end of both tiers
- * (Medium 119 -> 127; Hard 134 -> 138 -> 175 -> 183). The Medium offset keeps the puzzle shown
- * on 2026-12-03, and the days around it, as it was before that tier grew. Hard was shuffled on
- * 2026-12-04, so its offset no longer selects one particular puzzle.
+ * (Medium 119 -> 127; Hard 134 -> 138 -> 175 -> 183 -> 184). The Medium offset keeps the puzzle
+ * shown on 2026-12-03, and the days around it, as it was before that tier grew. Hard was shuffled
+ * on 2026-12-04; the offset was later bumped so 2026-12-13 still shows the same Hard puzzle after
+ * today's former Bonus was appended.
  */
 const SCURRY_MEDIUM_DAY_OFFSET = 41
-const SCURRY_HARD_DAY_OFFSET = 38
+const SCURRY_HARD_DAY_OFFSET = 52
 
 function getScurryDifficulty(idx: number): string {
   return idx === BONUS_SLOT ? 'bonus' : (PUZZLE_DIFFICULTY_TIERS[idx] ?? 'unknown')
@@ -484,6 +485,14 @@ const Scurry = () => {
     bonusUnlockedModalRef.current = isBonusUnlocked(GAME_KEYS.SCURRY, progressKey)
     bonusCompleteModalRef.current = isBonusComplete(GAME_KEYS.SCURRY, progressKey)
   }, [progressKey])
+
+  // Don't pop the previous puzzle's success modal over the one the player moved to (e.g. Bonus).
+  useEffect(() => {
+    if (pendingCompletionModalRef.current != null) {
+      window.clearTimeout(pendingCompletionModalRef.current)
+      pendingCompletionModalRef.current = null
+    }
+  }, [dailyIdx])
 
   useEffect(() => {
     if (curateMode || mode !== 'daily' || viewingYesterday) return
@@ -951,6 +960,8 @@ const Scurry = () => {
     }
   }
 
+  const base = import.meta.env.BASE_URL
+
   const handlePrimaryClick = () => {
     if (allTargetsFilled) {
       if (curateMode) {
@@ -1354,7 +1365,12 @@ const Scurry = () => {
             </button>
             <SmartRightButton
               primaryLabel={primaryLabel}
-              primaryHref={primaryLabel === CTA_LABELS.ALL_PUZZLES ? '/' : undefined}
+              primaryHref={
+                primaryLabel === CTA_LABELS.ALL_PUZZLES ||
+                primaryLabel === CTA_LABELS.ALL_PUZZLES_UPPER
+                  ? base
+                  : undefined
+              }
               onPrimaryClick={handlePrimaryClick}
               attention={scurryPostWinCtaAttention}
               resetDisabled={history.length === 0}
